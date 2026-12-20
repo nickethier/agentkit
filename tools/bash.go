@@ -67,6 +67,7 @@ func (b *bashTool) Execute(ctx context.Context, raw json.RawMessage) (string, er
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", input.Command)
+	configureCommand(cmd)
 	if b.workDir != "" {
 		cmd.Dir = b.workDir
 	}

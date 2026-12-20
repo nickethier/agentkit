@@ -1,11 +1,16 @@
 package codeexec
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/nickethier/agentkit/catalog"
@@ -166,6 +171,42 @@ var quickJSVersion = sync.OnceValue(func() string {
 				return d.Version
 			}
 		}
+		// Go 1.25/1.26 test binaries omit Deps in ReadBuildInfo (golang/go#76926).
+		// Fall back to reading go.mod during tests so manifest goldens match
+		// production builds.
+		if len(bi.Deps) == 0 && testing.Testing() {
+			if v := quickJSVersionFromGoMod(); v != "" {
+				return v
+			}
+		}
 	}
 	return "unknown"
 })
+
+func quickJSVersionFromGoMod() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return ""
+	}
+	for {
+		f, err := os.Open(filepath.Join(dir, "go.mod"))
+		if err == nil {
+			defer func() { _ = f.Close() }()
+			sc := bufio.NewScanner(f)
+			for sc.Scan() {
+				fields := strings.Fields(sc.Text())
+				for i := 0; i+1 < len(fields); i++ {
+					if fields[i] == quickJSModule && strings.HasPrefix(fields[i+1], "v") {
+						return fields[i+1]
+					}
+				}
+			}
+			return ""
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
