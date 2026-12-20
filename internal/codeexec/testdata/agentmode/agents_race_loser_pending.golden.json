@@ -1,0 +1,54 @@
+{
+  "OK": false,
+  "Return": null,
+  "Console": "",
+  "Error": "Error: CHILDREN_PENDING: children not awaited or cancelled: c-1",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:090a8e6c6ca1c7cbbca85bc7ebc7f32df82ff76a68385dbd4d5acfd76b162634",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:8d51bee83e4b91766a9819a6b6dc8615d8ae8a896635cc344a73fed3968be583",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 3,
+      "Kind": "agent.result",
+      "Target": "agent.result",
+      "ArgsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+      "Status": "abandoned",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 4,
+      "Kind": "agent.result",
+      "Target": "agent.result",
+      "ArgsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

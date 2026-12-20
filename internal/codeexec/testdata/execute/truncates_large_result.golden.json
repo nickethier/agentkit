@@ -1,0 +1,32 @@
+{
+  "OK": true,
+  "Return": null,
+  "Console": "[[\"string\",4194354,\"xxxxxxxxxx\\n[... truncated: 1048576 of 5242880 bytes omitted]\"],[\"string\",2097202,false,\"éééééééééé\\n[... truncated: 1048578 of 5242881 bytes omitted]\"]]",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "tool",
+      "Target": "big",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": true,
+      "OriginalBytes": 5242880,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "tool",
+      "Target": "wide",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": true,
+      "OriginalBytes": 5242881,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

@@ -1,0 +1,9 @@
+{
+  "status": "COMPLETED",
+  "output": "{\"a\":\"1\",\"b\":\"12\"}",
+  "toolsLog": [
+    "kill-e2e/t1#1 a",
+    "kill-e2e/t1#2 b"
+  ],
+  "journalDigest": "sha256:2fb299347f31d5db2bab3b32cab92054f8daaff9c939ffd8a2d045e003a43c62"
+}

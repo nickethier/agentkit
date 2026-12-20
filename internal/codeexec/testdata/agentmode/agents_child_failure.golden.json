@@ -1,0 +1,38 @@
+{
+  "OK": true,
+  "Return": [
+    true,
+    "CHILD_FAILED",
+    "c-1",
+    "OUTPUT_VALIDATION_FAILED",
+    "child failed"
+  ],
+  "Console": "",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:6e547b59fa71d00da720c52368760d5e1c1ae523a6bd60709e54458f4f5773d8",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "agent.result",
+      "Target": "agent.result",
+      "ArgsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

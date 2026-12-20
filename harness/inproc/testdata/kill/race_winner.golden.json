@@ -1,0 +1,9 @@
+{
+  "status": "COMPLETED",
+  "output": "{\"winner\":\"f\",\"loser\":\"OPERATION_INTERRUPTED\"}",
+  "toolsLog": [
+    "kill-e2e/t1#1 fast",
+    "kill-e2e/t1#2 slow"
+  ],
+  "journalDigest": "sha256:73852a090a569c152cfcc9e144c385bec9a5818af243b20706c63e8605e64bac"
+}

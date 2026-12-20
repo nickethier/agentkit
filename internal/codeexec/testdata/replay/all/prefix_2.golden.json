@@ -1,0 +1,236 @@
+{
+  "Records": [
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 1,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "tool",
+            "target": "a",
+            "argsHash": "sha256:2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd",
+            "args": {
+              "n": 1
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 2,
+            "kind": "tool",
+            "target": "b",
+            "argsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+            "args": {
+              "n": 2
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 3,
+            "kind": "tool",
+            "target": "c",
+            "argsHash": "sha256:215ddd5567ca2590efd4ea109b4e56cbe591e2676fbf54a9262692c539166da6",
+            "args": {
+              "n": 3
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 2,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-01-01T00:00:02Z",
+          "payload": {
+            "ordinal": 3,
+            "ok": true,
+            "value": {
+              "tool": "c",
+              "op": "case-42.coord/t3#3"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 3,
+      "events": [
+        {
+          "kind": "code.recovery.v1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ops": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "ok": false,
+            "error": {
+              "code": "OPERATION_INTERRUPTED",
+              "message": "interrupted by a restart; it may have partially run"
+            },
+            "truncated": false
+          }
+        },
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ordinal": 2,
+            "ok": false,
+            "error": {
+              "code": "OPERATION_INTERRUPTED",
+              "message": "interrupted by a restart; it may have partially run"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 4,
+      "events": [
+        {
+          "kind": "code.completed.v1",
+          "at": "2026-02-01T00:00:02Z",
+          "payload": {
+            "ok": false,
+            "console": "got c\nrejected OPERATION_INTERRUPTED",
+            "error": "Error: interrupted by a restart; it may have partially run",
+            "ops": [
+              {
+                "ordinal": 1,
+                "kind": "tool",
+                "target": "a",
+                "argsHash": "sha256:2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd",
+                "status": "settled_error",
+                "errorCode": "OPERATION_INTERRUPTED"
+              },
+              {
+                "ordinal": 2,
+                "kind": "tool",
+                "target": "b",
+                "argsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+                "status": "settled_error",
+                "errorCode": "OPERATION_INTERRUPTED"
+              },
+              {
+                "ordinal": 3,
+                "kind": "tool",
+                "target": "c",
+                "argsHash": "sha256:215ddd5567ca2590efd4ea109b4e56cbe591e2676fbf54a9262692c539166da6",
+                "status": "settled_ok"
+              }
+            ],
+            "pendingAtEnd": [
+              {
+                "ordinal": 2,
+                "kind": "tool",
+                "target": "b",
+                "argsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+                "status": "settled_error",
+                "errorCode": "OPERATION_INTERRUPTED"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "Result": {
+    "OK": false,
+    "Return": null,
+    "Console": "got c\nrejected OPERATION_INTERRUPTED",
+    "Error": "Error: interrupted by a restart; it may have partially run",
+    "Completion": null,
+    "Ops": [
+      {
+        "Ordinal": 1,
+        "Kind": "tool",
+        "Target": "a",
+        "ArgsHash": "sha256:2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd",
+        "Status": "settled_error",
+        "ErrorCode": "OPERATION_INTERRUPTED",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 2,
+        "Kind": "tool",
+        "Target": "b",
+        "ArgsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+        "Status": "settled_error",
+        "ErrorCode": "OPERATION_INTERRUPTED",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 3,
+        "Kind": "tool",
+        "Target": "c",
+        "ArgsHash": "sha256:215ddd5567ca2590efd4ea109b4e56cbe591e2676fbf54a9262692c539166da6",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ],
+    "PendingAtEnd": [
+      {
+        "Ordinal": 2,
+        "Kind": "tool",
+        "Target": "b",
+        "ArgsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+        "Status": "settled_error",
+        "ErrorCode": "OPERATION_INTERRUPTED",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ]
+  }
+}

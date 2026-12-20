@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "$defs": {
+    "Instant": {"type": "string", "format": "date-time", "description": "RFC 3339 timestamp."}
+  },
+  "properties": {
+    "start": {"$ref": "#/$defs/Instant"},
+    "end": {"$ref": "#/$defs/Instant"}
+  },
+  "required": ["start", "end"]
+}

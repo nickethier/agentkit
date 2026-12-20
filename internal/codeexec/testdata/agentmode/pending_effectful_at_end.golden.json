@@ -1,0 +1,44 @@
+{
+  "OK": false,
+  "Return": {},
+  "Console": "",
+  "Error": "script ended while effectful calls were pending: tools.slow (#1): settled_ok",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "tool",
+      "Target": "slow",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "tool",
+      "Target": "fast",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": [
+    {
+      "Ordinal": 1,
+      "Kind": "tool",
+      "Target": "slow",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ]
+}

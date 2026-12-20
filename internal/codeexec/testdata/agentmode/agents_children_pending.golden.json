@@ -1,0 +1,21 @@
+{
+  "OK": false,
+  "Return": null,
+  "Console": "",
+  "Error": "Error: CHILDREN_PENDING: children not awaited or cancelled: c-1",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:6e547b59fa71d00da720c52368760d5e1c1ae523a6bd60709e54458f4f5773d8",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

@@ -1,0 +1,435 @@
+{
+  "Records": [
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 1,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "agent.spawn",
+            "target": "agent.spawn",
+            "argsHash": "sha256:a426bedcfe23147d122a58db704283196a4e3a8abab95f15e520c779385733c0",
+            "args": {
+              "task": "a"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 2,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:02Z",
+          "payload": {
+            "ordinal": 1,
+            "ok": true,
+            "value": {
+              "id": "c-1"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 3,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-01-01T00:00:03Z",
+          "payload": {
+            "ordinal": 2,
+            "kind": "agent.spawn",
+            "target": "agent.spawn",
+            "argsHash": "sha256:c61b8f059a6358065447f1a7b7cbd8ea64f6b8640f9f53c682b7524afc67f78e",
+            "args": {
+              "task": "b"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 4,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-01-01T00:00:04Z",
+          "payload": {
+            "ordinal": 2,
+            "ok": true,
+            "value": {
+              "id": "c-2"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 5,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-01-01T00:00:05Z",
+          "payload": {
+            "ordinal": 3,
+            "kind": "agent.result",
+            "target": "agent.result",
+            "argsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+            "args": {
+              "id": "c-1"
+            },
+            "effects": {
+              "readOnly": true,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#4",
+          "at": "2026-01-01T00:00:05Z",
+          "payload": {
+            "ordinal": 4,
+            "kind": "agent.result",
+            "target": "agent.result",
+            "argsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+            "args": {
+              "id": "c-2"
+            },
+            "effects": {
+              "readOnly": true,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 6,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#4",
+          "at": "2026-01-01T00:00:06Z",
+          "payload": {
+            "ordinal": 4,
+            "ok": true,
+            "value": {
+              "result": {
+                "output": "b",
+                "artifacts": {},
+                "metadata": {
+                  "executionId": "c-2"
+                }
+              }
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 7,
+      "events": [
+        {
+          "kind": "code.recovery.v1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ops": [
+              3
+            ]
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ordinal": 3,
+            "kind": "agent.result",
+            "target": "agent.result",
+            "argsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+            "args": {
+              "id": "c-1"
+            },
+            "effects": {
+              "readOnly": true,
+              "idempotent": false
+            },
+            "attempt": 2
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 8,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#5",
+          "at": "2026-02-01T00:00:02Z",
+          "payload": {
+            "ordinal": 5,
+            "kind": "agent.cancel",
+            "target": "agent.cancel",
+            "argsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+            "args": {
+              "id": "c-1"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 1
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#6",
+          "at": "2026-02-01T00:00:02Z",
+          "payload": {
+            "ordinal": 6,
+            "kind": "agent.cancel",
+            "target": "agent.cancel",
+            "argsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+            "args": {
+              "id": "c-2"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 9,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-02-01T00:00:03Z",
+          "payload": {
+            "ordinal": 3,
+            "ok": true,
+            "value": {
+              "result": {
+                "output": "a",
+                "artifacts": {},
+                "metadata": {
+                  "executionId": "c-1"
+                }
+              }
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 10,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#5",
+          "at": "2026-02-01T00:00:04Z",
+          "payload": {
+            "ordinal": 5,
+            "ok": true,
+            "value": null,
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 11,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#6",
+          "at": "2026-02-01T00:00:05Z",
+          "payload": {
+            "ordinal": 6,
+            "ok": true,
+            "value": null,
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 12,
+      "events": [
+        {
+          "kind": "code.completed.v1",
+          "at": "2026-02-01T00:00:06Z",
+          "payload": {
+            "ok": true,
+            "return": "b",
+            "console": "b",
+            "completion": "b",
+            "ops": [
+              {
+                "ordinal": 1,
+                "kind": "agent.spawn",
+                "target": "agent.spawn",
+                "argsHash": "sha256:a426bedcfe23147d122a58db704283196a4e3a8abab95f15e520c779385733c0",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 2,
+                "kind": "agent.spawn",
+                "target": "agent.spawn",
+                "argsHash": "sha256:c61b8f059a6358065447f1a7b7cbd8ea64f6b8640f9f53c682b7524afc67f78e",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 3,
+                "kind": "agent.result",
+                "target": "agent.result",
+                "argsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 4,
+                "kind": "agent.result",
+                "target": "agent.result",
+                "argsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 5,
+                "kind": "agent.cancel",
+                "target": "agent.cancel",
+                "argsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 6,
+                "kind": "agent.cancel",
+                "target": "agent.cancel",
+                "argsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+                "status": "settled_ok"
+              }
+            ],
+            "pendingAtEnd": []
+          }
+        }
+      ]
+    }
+  ],
+  "Result": {
+    "OK": true,
+    "Return": "b",
+    "Console": "b",
+    "Error": "",
+    "Completion": "b",
+    "Ops": [
+      {
+        "Ordinal": 1,
+        "Kind": "agent.spawn",
+        "Target": "agent.spawn",
+        "ArgsHash": "sha256:a426bedcfe23147d122a58db704283196a4e3a8abab95f15e520c779385733c0",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 2,
+        "Kind": "agent.spawn",
+        "Target": "agent.spawn",
+        "ArgsHash": "sha256:c61b8f059a6358065447f1a7b7cbd8ea64f6b8640f9f53c682b7524afc67f78e",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 3,
+        "Kind": "agent.result",
+        "Target": "agent.result",
+        "ArgsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 4,
+        "Kind": "agent.result",
+        "Target": "agent.result",
+        "ArgsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 5,
+        "Kind": "agent.cancel",
+        "Target": "agent.cancel",
+        "ArgsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 6,
+        "Kind": "agent.cancel",
+        "Target": "agent.cancel",
+        "ArgsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ],
+    "PendingAtEnd": null
+  }
+}

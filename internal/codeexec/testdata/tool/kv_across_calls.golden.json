@@ -1,0 +1,24 @@
+[
+  {
+    "Code": "store(\"cursor\", \"p2\"); return \"ok\"",
+    "Output": "Script completed in \u003cwall\u003e\nok",
+    "MapAfter": {
+      "cursor": "p2"
+    }
+  },
+  {
+    "Code": "return load(\"cursor\")",
+    "Output": "Script completed in \u003cwall\u003e\np2",
+    "MapAfter": {
+      "cursor": "p2"
+    }
+  },
+  {
+    "Code": "store(\"cursor\", \"p3\"); throw new Error(\"boom\")",
+    "Output": "",
+    "Error": "Script failed in \u003cwall\u003e\nScript error: Error: boom",
+    "MapAfter": {
+      "cursor": "p2"
+    }
+  }
+]

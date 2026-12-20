@@ -1,0 +1,18 @@
+declare namespace tools {
+  /**
+   * Golden corpus tool refs.
+   * Second line.
+   */
+  function refs(args: {
+    /**
+     * RFC 3339 timestamp.
+     * @format date-time
+     */
+    start: string;
+    /**
+     * RFC 3339 timestamp.
+     * @format date-time
+     */
+    end: string;
+  }): Promise<unknown>;
+}

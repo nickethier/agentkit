@@ -1,0 +1,127 @@
+[
+  {
+    "stream": "case-42.coord/t3/code",
+    "seq": 1,
+    "events": [
+      {
+        "kind": "code.op.started.v1",
+        "op": "case-42.coord/t3#1",
+        "at": "2026-01-01T00:00:01Z",
+        "payload": {
+          "ordinal": 1,
+          "kind": "tool",
+          "target": "fetch",
+          "argsHash": "sha256:6b639c83e3d95593aa662a3add89772cccdc76a731ff8fbf5c698719e2606e9c",
+          "args": {
+            "key": "big"
+          },
+          "effects": {
+            "readOnly": true,
+            "idempotent": false
+          },
+          "attempt": 1
+        }
+      }
+    ]
+  },
+  {
+    "stream": "case-42.coord/t3/code",
+    "seq": 2,
+    "events": [
+      {
+        "kind": "code.op.settled.v1",
+        "op": "case-42.coord/t3#1",
+        "at": "2026-01-01T00:00:02Z",
+        "payload": {
+          "ordinal": 1,
+          "ok": true,
+          "truncated": false,
+          "external": {
+            "key": "big"
+          },
+          "valueSha256": "sha256:55bb3c98333f4f20aa23ec49458f604541b9b5413cdf3b90ad17ceae5653b036",
+          "valueBytes": 100002
+        }
+      }
+    ]
+  },
+  {
+    "stream": "case-42.coord/t3/code",
+    "seq": 3,
+    "events": [
+      {
+        "kind": "code.op.started.v1",
+        "op": "case-42.coord/t3#2",
+        "at": "2026-01-01T00:00:03Z",
+        "payload": {
+          "ordinal": 2,
+          "kind": "tool",
+          "target": "fetch",
+          "argsHash": "sha256:ea240d879c01c58c45db9dde5075234356554b6e698a043b5cd6bdb26c110bd1",
+          "args": {
+            "key": "small"
+          },
+          "effects": {
+            "readOnly": true,
+            "idempotent": false
+          },
+          "attempt": 1
+        }
+      }
+    ]
+  },
+  {
+    "stream": "case-42.coord/t3/code",
+    "seq": 4,
+    "events": [
+      {
+        "kind": "code.op.settled.v1",
+        "op": "case-42.coord/t3#2",
+        "at": "2026-01-01T00:00:04Z",
+        "payload": {
+          "ordinal": 2,
+          "ok": true,
+          "truncated": false,
+          "external": {
+            "key": "small"
+          },
+          "valueSha256": "sha256:0f4657778ae14ff7aeeb2c2190ede79099aa9c4e8a9e54829462f0e92af659e5",
+          "valueBytes": 3
+        }
+      }
+    ]
+  },
+  {
+    "stream": "case-42.coord/t3/code",
+    "seq": 5,
+    "events": [
+      {
+        "kind": "code.completed.v1",
+        "at": "2026-01-01T00:00:05Z",
+        "payload": {
+          "ok": true,
+          "return": "100000:s",
+          "console": "",
+          "completion": "100000:s",
+          "ops": [
+            {
+              "ordinal": 1,
+              "kind": "tool",
+              "target": "fetch",
+              "argsHash": "sha256:6b639c83e3d95593aa662a3add89772cccdc76a731ff8fbf5c698719e2606e9c",
+              "status": "settled_ok"
+            },
+            {
+              "ordinal": 2,
+              "kind": "tool",
+              "target": "fetch",
+              "argsHash": "sha256:ea240d879c01c58c45db9dde5075234356554b6e698a043b5cd6bdb26c110bd1",
+              "status": "settled_ok"
+            }
+          ],
+          "pendingAtEnd": []
+        }
+      }
+    ]
+  }
+]

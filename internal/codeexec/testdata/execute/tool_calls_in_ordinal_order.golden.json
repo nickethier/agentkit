@@ -1,0 +1,43 @@
+{
+  "OK": true,
+  "Return": null,
+  "Console": "[\"#1\",\"#2\",\"#3\"]",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "tool",
+      "Target": "a",
+      "ArgsHash": "sha256:2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "tool",
+      "Target": "b",
+      "ArgsHash": "sha256:363379742f80b51bdb9206579af7754911543079b9399cb3fc315fb199f476e8",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 3,
+      "Kind": "tool",
+      "Target": "a",
+      "ArgsHash": "sha256:215ddd5567ca2590efd4ea109b4e56cbe591e2676fbf54a9262692c539166da6",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

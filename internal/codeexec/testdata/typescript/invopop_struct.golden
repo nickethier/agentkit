@@ -1,0 +1,12 @@
+declare namespace tools {
+  /**
+   * Golden corpus tool invopop_struct.
+   * Second line.
+   */
+  function invopop_struct(args: {
+    /** Service name */
+    service: string;
+    limit?: number;
+    tags?: string[];
+  }): Promise<unknown>;
+}

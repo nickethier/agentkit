@@ -1,0 +1,13 @@
+{
+  "OK": true,
+  "Return": {
+    "a": 1
+  },
+  "Console": "",
+  "Error": "",
+  "Completion": {
+    "a": 1
+  },
+  "Ops": null,
+  "PendingAtEnd": null
+}

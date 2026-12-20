@@ -1,0 +1,13 @@
+{
+  "input": {
+    "state": {"incident":"synthetic timeout","large":"9007199254740993","nested":[{"n":9007199254740993}]},
+    "questions": {
+      "__proto__":{"type":"choice","instructions":{"ask":"Category?"},"criteria":{"timeout":{"signal":["timed out"]},"other":null}},
+      "constructor":{"type":"score","instructions":["Severity?"],"criteria":["None",{"impact":"local"},["customer"]]},
+      "review":{"type":"noul","instructions":"Human review?"},
+      "one":{"type":"score","instructions":"Single level","criteria":["Only"]}
+    }
+  },
+  "gateway_output":{"answers":{"__proto__":{"other":0.25,"timeout":0.75},"constructor":{"0":0.25,"1":0.25,"2":0.5},"review":0,"one":{"0":1}}},
+  "result":{"model":"reported-model","id":"response-1","answers":{"__proto__":{"type":"choice","choice":"timeout","probabilities":{"other":0.25,"timeout":0.75}},"constructor":{"type":"score","score":1.25,"probabilities":{"0":0.25,"1":0.25,"2":0.5},"legend":{"0":"None","1":{"impact":"local"},"2":["customer"]}},"review":{"type":"noul","noul":0},"one":{"type":"score","score":0,"probabilities":{"0":1},"legend":{"0":"Only"}}},"usage":{"input_tokens":20,"output_tokens":5}}
+}

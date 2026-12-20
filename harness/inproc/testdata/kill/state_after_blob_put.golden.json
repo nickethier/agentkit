@@ -1,0 +1,16 @@
+{
+  "status": "COMPLETED",
+  "output": "{\"head\":\"payload-yyyyyyyy\",\"count\":2}",
+  "toolsLog": [],
+  "journalDigest": "sha256:880d1a8eae4c7af2a29e931cff7e53b620d91869ea99f90c2ba0c51ae7cfdd07",
+  "kv": {
+    "head": 2,
+    "map": {
+      "count": 2,
+      "ref": "sha256:4e928f5e674d9d7d83c38a81d9538d6e80a3cbe3b97a0c116a2a603edd10e0cd"
+    }
+  },
+  "blobs": [
+    "sha256:4e928f5e674d9d7d83c38a81d9538d6e80a3cbe3b97a0c116a2a603edd10e0cd"
+  ]
+}

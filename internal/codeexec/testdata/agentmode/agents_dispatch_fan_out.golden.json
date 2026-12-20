@@ -1,0 +1,88 @@
+{
+  "OK": true,
+  "Return": {
+    "hidden": [
+      "undefined",
+      true
+    ],
+    "outputs": [
+      {
+        "n": 1
+      },
+      {
+        "n": 2
+      }
+    ],
+    "ids": [
+      "c-1",
+      "c-2"
+    ]
+  },
+  "Console": "",
+  "Error": "",
+  "Completion": {
+    "hidden": [
+      "undefined",
+      true
+    ],
+    "outputs": [
+      {
+        "n": 1
+      },
+      {
+        "n": 2
+      }
+    ],
+    "ids": [
+      "c-1",
+      "c-2"
+    ]
+  },
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:8d5fa5dc5bfb802e01026ea2f3e4c5ddf29b427767739d78386c40867fe43f30",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "agent.spawn",
+      "Target": "agent.spawn",
+      "ArgsHash": "sha256:3ec0fd50d25f8c80f5f3c5ade8e268c2d75b8714d4efc51727c9d046881abe7c",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 3,
+      "Kind": "agent.result",
+      "Target": "agent.result",
+      "ArgsHash": "sha256:fd5911dfaad7edc54d014d9f4ad8a2c3d25ec3dabe0665deaea034387edb8301",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 4,
+      "Kind": "agent.result",
+      "Target": "agent.result",
+      "ArgsHash": "sha256:40fc7755911054ceb4e53ce26b2d99fcdc0237aa2391a3686aede35b8d29f579",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

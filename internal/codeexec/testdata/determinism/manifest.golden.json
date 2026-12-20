@@ -1,0 +1,59 @@
+{
+  "codeExecutionId": "exec-1/t1",
+  "source": "return await tools.alpha({});",
+  "sourceSha256": "sha256:8baadb0c86abe9f2c309badec75be3e35270b3daefafb800f7aae19b594db1a1",
+  "hostAPIVersion": "cm-4",
+  "quickJSVersion": "v0.24.2",
+  "catalogHash": "sha256:cbdc63ddeff479ee25f8f1363e439f011bf6a6edfd113cf154f41f439f6dfec1",
+  "seed": [
+    222,
+    173,
+    190,
+    239,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255
+  ],
+  "clockStart": "2021-06-15T10:20:30.456Z",
+  "deadline": "2021-06-15T10:21:30.456Z",
+  "limits": {
+    "MemoryLimit": 268435456,
+    "MaxStackSize": 10000,
+    "MaxOutputBytes": 8388608,
+    "MaxOpResultBytes": 4194304,
+    "MaxConcurrent": 3,
+    "MaxPending": 1024,
+    "Value": {
+      "Bytes": 8388608,
+      "Depth": 9,
+      "Nodes": 1048576,
+      "Properties": 1048576,
+      "Items": 1048576,
+      "Work": 67108864
+    },
+    "Classification": {
+      "MaxActive": 4,
+      "MaxCalls": 64,
+      "MaxQuestions": 32,
+      "MaxInputBytes": 1048576,
+      "MaxResultBytes": 2097152
+    },
+    "State": {
+      "KVKeyBytes": 1024,
+      "KVValueBytes": 262144,
+      "KVTotalBytes": 1048576,
+      "KVKeys": 10000,
+      "BlobWriteBytes": 4194304,
+      "BlobReadBytes": 1048576
+    }
+  }
+}

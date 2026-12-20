@@ -1,0 +1,372 @@
+[
+  {
+    "Name": "text round trip",
+    "Source": "const r = await blob.write(\"hello\"); return [r, await blob.read(r.id)];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        {
+          "id": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "size": 5
+        },
+        "hello"
+      ]
+    }
+  },
+  {
+    "Name": "json read is canonical",
+    "Source": "const r = await blob.write({b: 2, a: 1}); return [r, await blob.read(r.id, {as: \"json\"}), await blob.read(r.id)];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        {
+          "id": "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+          "size": 13
+        },
+        {
+          "a": 1,
+          "b": 2
+        },
+        "{\"a\":1,\"b\":2}"
+      ]
+    }
+  },
+  {
+    "Name": "same content same id",
+    "Source": "const a = await blob.write(\"x\"); const b = await blob.write(\"x\"); const c = await blob.write({k: \"x\"}); return [a.id === b.id, a.id === c.id];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        true,
+        false
+      ]
+    }
+  },
+  {
+    "Name": "empty string",
+    "Source": "const r = await blob.write(\"\"); return [r, await blob.read(r.id), await blob.read(r.id, {offset: 0, length: 1})];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        {
+          "id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        "",
+        {
+          "data": "",
+          "offset": 0,
+          "nextOffset": 0,
+          "size": 0,
+          "eof": true
+        }
+      ]
+    }
+  },
+  {
+    "Name": "json null",
+    "Source": "const r = await blob.write(null); return [r, await blob.read(r.id, {as: \"json\"})];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        {
+          "id": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "size": 4
+        },
+        null
+      ]
+    }
+  },
+  {
+    "Name": "range stops before a split character",
+    "Source": "const r = await blob.write(\"héllo wörld\"); return await blob.read(r.id, {offset: 0, length: 2});",
+    "Ended": {
+      "ok": true,
+      "value": {
+        "data": "h",
+        "offset": 0,
+        "nextOffset": 1,
+        "size": 13,
+        "eof": false
+      }
+    }
+  },
+  {
+    "Name": "range offset inside a character",
+    "Source": "const r = await blob.write(\"héllo wörld\"); return await blob.read(r.id, {offset: 2, length: 4});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "offset 2 is inside a character"
+    }
+  },
+  {
+    "Name": "range first character does not fit",
+    "Source": "const r = await blob.write(\"héllo wörld\"); return await blob.read(r.id, {offset: 1, length: 1});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "the character at offset 1 is longer than length 1"
+    }
+  },
+  {
+    "Name": "range chunks join to the original",
+    "Source": "const s = \"héllo wörld\"; const r = await blob.write(s);\nconst parts = []; let off = 0, chunks = 0;\nfor (;;) { const c = await blob.read(r.id, {offset: off, length: 3}); parts.push(c.data); chunks++; off = c.nextOffset; if (c.eof) break; }\nreturn [parts.join(\"\") === s, chunks, parts];",
+    "Ended": {
+      "ok": true,
+      "value": [
+        true,
+        5,
+        [
+          "hé",
+          "llo",
+          " w",
+          "ör",
+          "ld"
+        ]
+      ]
+    }
+  },
+  {
+    "Name": "range at size",
+    "Source": "const r = await blob.write(\"héllo wörld\"); return await blob.read(r.id, {offset: r.size, length: 5});",
+    "Ended": {
+      "ok": true,
+      "value": {
+        "data": "",
+        "offset": 13,
+        "nextOffset": 13,
+        "size": 13,
+        "eof": true
+      }
+    }
+  },
+  {
+    "Name": "range past size",
+    "Source": "const r = await blob.write(\"héllo wörld\"); return await blob.read(r.id, {offset: r.size + 1, length: 5});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "offset 14 is past the blob's 13 bytes"
+    }
+  },
+  {
+    "Name": "range zero length",
+    "Source": "const r = await blob.write(\"abc\"); return await blob.read(r.id, {offset: 0, length: 0});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "a range needs an integer offset of at least 0 and an integer length from 1 to 1048576"
+    }
+  },
+  {
+    "Name": "range fractional offset",
+    "Source": "const r = await blob.write(\"abc\"); return await blob.read(r.id, {offset: 0.5, length: 1});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "a range needs an integer offset of at least 0 and an integer length from 1 to 1048576"
+    }
+  },
+  {
+    "Name": "range without length",
+    "Source": "const r = await blob.write(\"abc\"); return await blob.read(r.id, {offset: 0});",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "a range needs an integer offset of at least 0 and an integer length from 1 to 1048576"
+    }
+  },
+  {
+    "Name": "unknown id",
+    "Source": "return await blob.read(\"sha256:b68565cf5699273f6a21847b3fe44726374cbd6c3bfdc829527f1db2a0504341\");",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_NOT_FOUND",
+      "message": "no readable blob with this id"
+    }
+  },
+  {
+    "Name": "malformed id",
+    "Source": "return await blob.read(\"sha256:xyz\");",
+    "Ended": {
+      "ok": false,
+      "code": "INVALID_BLOB_ID",
+      "message": "blob id must be \"sha256:\" followed by 64 lowercase hex digits"
+    }
+  },
+  {
+    "Name": "non-string id",
+    "Source": "return await blob.read(7);",
+    "Ended": {
+      "ok": false,
+      "code": "INVALID_BLOB_ID",
+      "message": "blob id must be \"sha256:\" followed by 64 lowercase hex digits"
+    }
+  },
+  {
+    "Name": "other scope's blob",
+    "Source": "return await blob.read(\"sha256:053d94775e4ca5b2a318d3310740c21b59aab01764799042496c53668bde648e\");",
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_NOT_FOUND",
+      "message": "no readable blob with this id"
+    }
+  },
+  {
+    "Name": "granted blob",
+    "Source": "return await blob.read(\"sha256:435cf599be1288def09aefa24e1217a9352e83446384472e0b656c124b332378\");",
+    "Ended": {
+      "ok": true,
+      "value": "granted bytes"
+    }
+  },
+  {
+    "Name": "not UTF-8",
+    "Source": "return await blob.read(\"sha256:8340ff27d79df370081b9e3187740c97f17a52a9626bf4448aa61a558bd0aaee\");",
+    "Ended": {
+      "ok": false,
+      "code": "NOT_TEXT",
+      "message": "blob is not UTF-8 text"
+    }
+  },
+  {
+    "Name": "not UTF-8 range",
+    "Source": "return await blob.read(\"sha256:8340ff27d79df370081b9e3187740c97f17a52a9626bf4448aa61a558bd0aaee\", {offset: 0, length: 4});",
+    "Ended": {
+      "ok": false,
+      "code": "NOT_TEXT",
+      "message": "blob range is not UTF-8 text"
+    }
+  },
+  {
+    "Name": "not JSON",
+    "Source": "const r = await blob.write(\"not json\"); return await blob.read(r.id, {as: \"json\"});",
+    "Ended": {
+      "ok": false,
+      "code": "NOT_JSON",
+      "message": "blob is not a supported JSON value"
+    }
+  },
+  {
+    "Name": "write undefined",
+    "Source": "return await blob.write(undefined);",
+    "Ended": {
+      "ok": false,
+      "code": null,
+      "message": "blob data must not be undefined"
+    }
+  },
+  {
+    "Name": "write a function",
+    "Source": "return await blob.write(() =\u003e 1);",
+    "Ended": {
+      "ok": false,
+      "code": "INVALID_VALUE",
+      "message": "blob data must be a string or a JSON value"
+    }
+  },
+  {
+    "Name": "write over the limit",
+    "Source": "return await blob.write(\"w\".repeat(65));",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 64,
+      "BlobReadBytes": 0
+    },
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_TOO_LARGE",
+      "message": "blob data is 65 bytes, over the 64-byte write limit"
+    }
+  },
+  {
+    "Name": "json write over the limit",
+    "Source": "return await blob.write({s: \"w\".repeat(60)});",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 64,
+      "BlobReadBytes": 0
+    },
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_TOO_LARGE",
+      "message": "blob data is 68 bytes, over the 64-byte write limit"
+    }
+  },
+  {
+    "Name": "write at the limit",
+    "Source": "return await blob.write(\"w\".repeat(64));",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 64,
+      "BlobReadBytes": 0
+    },
+    "Ended": {
+      "ok": true,
+      "value": {
+        "id": "sha256:54b74fa3b75131703c57f171843dc58b7ec633810c1d414697a7b314d5fc6d5d",
+        "size": 64
+      }
+    }
+  },
+  {
+    "Name": "whole read over the limit",
+    "Source": "return await blob.read(\"sha256:d6cbb053abf2933889a0ccbf6ac244623a63a2e3397e991dde09266bdaa932d1\");",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 0,
+      "BlobReadBytes": 64
+    },
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_TOO_LARGE",
+      "message": "blob is 100 bytes, over the 64-byte read limit; read it in ranges"
+    }
+  },
+  {
+    "Name": "range over the limit",
+    "Source": "return await blob.read(\"sha256:d6cbb053abf2933889a0ccbf6ac244623a63a2e3397e991dde09266bdaa932d1\", {offset: 0, length: 65});",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 0,
+      "BlobReadBytes": 64
+    },
+    "Ended": {
+      "ok": false,
+      "code": "BLOB_RANGE_INVALID",
+      "message": "a range needs an integer offset of at least 0 and an integer length from 1 to 64"
+    }
+  },
+  {
+    "Name": "range at the limit",
+    "Source": "return (await blob.read(\"sha256:d6cbb053abf2933889a0ccbf6ac244623a63a2e3397e991dde09266bdaa932d1\", {offset: 0, length: 64})).nextOffset;",
+    "State": {
+      "KVKeyBytes": 0,
+      "KVValueBytes": 0,
+      "KVTotalBytes": 0,
+      "KVKeys": 0,
+      "BlobWriteBytes": 0,
+      "BlobReadBytes": 64
+    },
+    "Ended": {
+      "ok": true,
+      "value": 64
+    }
+  }
+]

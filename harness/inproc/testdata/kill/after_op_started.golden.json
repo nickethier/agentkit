@@ -1,0 +1,8 @@
+{
+  "status": "COMPLETED",
+  "output": "{\"a\":\"OPERATION_INTERRUPTED\",\"b\":\"2\"}",
+  "toolsLog": [
+    "kill-e2e/t1#2 b"
+  ],
+  "journalDigest": "sha256:c7922e969b3ce2716242b066d51e79c9c312f15ee3511b0b2ebb0c8be8134072"
+}

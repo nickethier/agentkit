@@ -1,0 +1,44 @@
+declare namespace tools {
+  /**
+   * Golden corpus tool mcp_search.
+   * Second line.
+   */
+  function mcp_search(args: {
+    /**
+     * Free-text search query.
+     * @minLength 1
+     * @maxLength 512
+     */
+    query: string;
+    /**
+     * Only return results after this instant.
+     * @format date-time
+     */
+    since?: string;
+    /**
+     * AWS region.
+     * @pattern ^[a-z]{2}-[a-z]+-[0-9]$
+     */
+    region?: string;
+    /**
+     * Maximum number of results.
+     * @minimum 1
+     * @maximum 100
+     * @default 20
+     */
+    limit?: number;
+    /** Status filter. */
+    status?: "open" | "closed" | "resolved";
+    /** Structured filter. */
+    filter?: {
+      app: string;
+      cluster?: string | null;
+    };
+    /** Sort keys, applied in order. */
+    sort?: {
+      field: string;
+      /** @default false */
+      desc?: boolean;
+    }[];
+  }): Promise<unknown>;
+}

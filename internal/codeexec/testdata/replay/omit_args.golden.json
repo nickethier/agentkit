@@ -1,0 +1,121 @@
+{
+  "Records": [
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 1,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "tool",
+            "target": "put",
+            "argsHash": "sha256:a1810d89755905e4c1db105fc7fb3599de47c58ec2243f9e510a40db037943e9",
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 2,
+      "events": [
+        {
+          "kind": "code.recovery.v1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ops": [
+              1
+            ]
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "tool",
+            "target": "put",
+            "argsHash": "sha256:a1810d89755905e4c1db105fc7fb3599de47c58ec2243f9e510a40db037943e9",
+            "effects": {
+              "readOnly": false,
+              "idempotent": true
+            },
+            "attempt": 2
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 3,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-02-01T00:00:02Z",
+          "payload": {
+            "ordinal": 1,
+            "ok": true,
+            "value": "stored",
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 4,
+      "events": [
+        {
+          "kind": "code.completed.v1",
+          "at": "2026-02-01T00:00:03Z",
+          "payload": {
+            "ok": true,
+            "return": "stored",
+            "console": "",
+            "completion": "stored",
+            "ops": [
+              {
+                "ordinal": 1,
+                "kind": "tool",
+                "target": "put",
+                "argsHash": "sha256:a1810d89755905e4c1db105fc7fb3599de47c58ec2243f9e510a40db037943e9",
+                "status": "settled_ok"
+              }
+            ],
+            "pendingAtEnd": []
+          }
+        }
+      ]
+    }
+  ],
+  "Result": {
+    "OK": true,
+    "Return": "stored",
+    "Console": "",
+    "Error": "",
+    "Completion": "stored",
+    "Ops": [
+      {
+        "Ordinal": 1,
+        "Kind": "tool",
+        "Target": "put",
+        "ArgsHash": "sha256:a1810d89755905e4c1db105fc7fb3599de47c58ec2243f9e510a40db037943e9",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ],
+    "PendingAtEnd": null
+  }
+}
