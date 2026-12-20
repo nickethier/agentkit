@@ -1,0 +1,21 @@
+{
+  "OK": true,
+  "Return": null,
+  "Console": "[[\"TypeError\",\"INVALID_VALUE\",\"tool arguments must be JSON-serializable\"],[\"Error\",\"INVALID_VALUE\",\"unsupported or over-limit transport value\"],\"#3\"]",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 3,
+      "Kind": "tool",
+      "Target": "a",
+      "ArgsHash": "sha256:b6a8f1dc292afa3397976815ea19e80ae0e63754d982a6ee7b6e1e189f07431b",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

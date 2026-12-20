@@ -1,0 +1,360 @@
+{
+  "Records": [
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 1,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "tool",
+            "target": "a",
+            "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "args": {},
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 2,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:02Z",
+          "payload": {
+            "ordinal": 1,
+            "ok": true,
+            "value": {
+              "tool": "a",
+              "op": "case-42.coord/t3#1"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 3,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-01-01T00:00:03Z",
+          "payload": {
+            "ordinal": 2,
+            "kind": "tool",
+            "target": "b",
+            "argsHash": "sha256:a39b8ef161fca666b35bdadb944578feb74f3ae17c26ef9d5a339f4376fbfef3",
+            "args": {
+              "after": "a"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 4,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#2",
+          "at": "2026-01-01T00:00:04Z",
+          "payload": {
+            "ordinal": 2,
+            "ok": true,
+            "value": {
+              "tool": "b",
+              "op": "case-42.coord/t3#2"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 5,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-01-01T00:00:05Z",
+          "payload": {
+            "ordinal": 3,
+            "kind": "tool",
+            "target": "c",
+            "argsHash": "sha256:2b0a325b7186897296d1732fecff2e32183739c0c090df96ac1c6dfdf0c13a5c",
+            "args": {
+              "after": "b"
+            },
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 6,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#3",
+          "at": "2026-01-01T00:00:06Z",
+          "payload": {
+            "ordinal": 3,
+            "ok": true,
+            "value": {
+              "tool": "c",
+              "op": "case-42.coord/t3#3"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 7,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#4",
+          "at": "2026-01-01T00:00:07Z",
+          "payload": {
+            "ordinal": 4,
+            "kind": "tool",
+            "target": "d",
+            "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "args": {},
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        },
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#5",
+          "at": "2026-01-01T00:00:07Z",
+          "payload": {
+            "ordinal": 5,
+            "kind": "tool",
+            "target": "e",
+            "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "args": {},
+            "effects": {
+              "readOnly": false,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 8,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#4",
+          "at": "2026-01-01T00:00:08Z",
+          "payload": {
+            "ordinal": 4,
+            "ok": true,
+            "value": {
+              "tool": "d",
+              "op": "case-42.coord/t3#4"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 9,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#5",
+          "at": "2026-01-01T00:00:09Z",
+          "payload": {
+            "ordinal": 5,
+            "ok": true,
+            "value": {
+              "tool": "e",
+              "op": "case-42.coord/t3#5"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 10,
+      "events": [
+        {
+          "kind": "code.completed.v1",
+          "at": "2026-02-01T00:00:01Z",
+          "payload": {
+            "ok": true,
+            "return": {
+              "last": "c",
+              "late": [
+                "d",
+                "e"
+              ]
+            },
+            "console": "got a\ngot b\ngot c\ngot d\ngot e",
+            "completion": {
+              "last": "c",
+              "late": [
+                "d",
+                "e"
+              ]
+            },
+            "ops": [
+              {
+                "ordinal": 1,
+                "kind": "tool",
+                "target": "a",
+                "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 2,
+                "kind": "tool",
+                "target": "b",
+                "argsHash": "sha256:a39b8ef161fca666b35bdadb944578feb74f3ae17c26ef9d5a339f4376fbfef3",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 3,
+                "kind": "tool",
+                "target": "c",
+                "argsHash": "sha256:2b0a325b7186897296d1732fecff2e32183739c0c090df96ac1c6dfdf0c13a5c",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 4,
+                "kind": "tool",
+                "target": "d",
+                "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                "status": "settled_ok"
+              },
+              {
+                "ordinal": 5,
+                "kind": "tool",
+                "target": "e",
+                "argsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                "status": "settled_ok"
+              }
+            ],
+            "pendingAtEnd": []
+          }
+        }
+      ]
+    }
+  ],
+  "Result": {
+    "OK": true,
+    "Return": {
+      "last": "c",
+      "late": [
+        "d",
+        "e"
+      ]
+    },
+    "Console": "got a\ngot b\ngot c\ngot d\ngot e",
+    "Error": "",
+    "Completion": {
+      "last": "c",
+      "late": [
+        "d",
+        "e"
+      ]
+    },
+    "Ops": [
+      {
+        "Ordinal": 1,
+        "Kind": "tool",
+        "Target": "a",
+        "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 2,
+        "Kind": "tool",
+        "Target": "b",
+        "ArgsHash": "sha256:a39b8ef161fca666b35bdadb944578feb74f3ae17c26ef9d5a339f4376fbfef3",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 3,
+        "Kind": "tool",
+        "Target": "c",
+        "ArgsHash": "sha256:2b0a325b7186897296d1732fecff2e32183739c0c090df96ac1c6dfdf0c13a5c",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 4,
+        "Kind": "tool",
+        "Target": "d",
+        "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      },
+      {
+        "Ordinal": 5,
+        "Kind": "tool",
+        "Target": "e",
+        "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "Status": "settled_ok",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ],
+    "PendingAtEnd": null
+  }
+}

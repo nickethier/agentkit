@@ -1,0 +1,21 @@
+{
+  "OK": true,
+  "Return": 1,
+  "Console": "",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "classify",
+      "Target": "classify",
+      "ArgsHash": "sha256:b6626347f89ded1a1a1f6de44867ca9bb472b61b0d0e7faf22b4f913aa17a322",
+      "Status": "dropped",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

@@ -1,0 +1,43 @@
+{
+  "OK": true,
+  "Return": null,
+  "Console": "[[\"BUDGET_EXCEEDED\",\"budget: exceeded\"],[\"passed\",\"passed\"]]",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "classify",
+      "Target": "classify",
+      "ArgsHash": "sha256:b6626347f89ded1a1a1f6de44867ca9bb472b61b0d0e7faf22b4f913aa17a322",
+      "Status": "denied",
+      "ErrorCode": "BUDGET_EXCEEDED",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "tool",
+      "Target": "barrier",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 3,
+      "Kind": "tool",
+      "Target": "barrier",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

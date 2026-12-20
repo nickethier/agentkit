@@ -1,0 +1,78 @@
+[
+  {
+    "action": "put new blob in scope a",
+    "ops": [
+      "mkdir tmp",
+      "fsync-dir .",
+      "create tmp/*",
+      "fsync tmp/*",
+      "mkdir blobs",
+      "fsync-dir .",
+      "mkdir blobs/sha256",
+      "fsync-dir blobs",
+      "mkdir blobs/sha256/76",
+      "fsync-dir blobs/sha256",
+      "rename tmp/* -\u003e blobs/sha256/76/92c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir blobs/sha256/76",
+      "mkdir scopes",
+      "fsync-dir .",
+      "mkdir scopes/a",
+      "fsync-dir scopes",
+      "create scopes/a/7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir scopes/a"
+    ]
+  },
+  {
+    "action": "put same blob in scope a again",
+    "ops": []
+  },
+  {
+    "action": "put same blob in scope b",
+    "ops": [
+      "mkdir scopes/b",
+      "fsync-dir scopes",
+      "create scopes/b/7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir scopes/b"
+    ]
+  },
+  {
+    "action": "put second blob in scope a",
+    "ops": [
+      "create tmp/*",
+      "fsync tmp/*",
+      "mkdir blobs/sha256/3f",
+      "fsync-dir blobs/sha256",
+      "rename tmp/* -\u003e blobs/sha256/3f/c4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "fsync-dir blobs/sha256/3f",
+      "create scopes/a/3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+      "fsync-dir scopes/a"
+    ]
+  },
+  {
+    "action": "grant blob to scope c",
+    "ops": [
+      "mkdir scopes/c",
+      "fsync-dir scopes",
+      "create scopes/c/7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir scopes/c"
+    ]
+  },
+  {
+    "action": "grant blob to scope c again",
+    "ops": []
+  },
+  {
+    "action": "reopened handle puts an existing blob",
+    "ops": [
+      "fsync blobs/sha256/76/92c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir .",
+      "fsync-dir blobs",
+      "fsync-dir blobs/sha256",
+      "fsync-dir blobs/sha256/76",
+      "fsync-dir .",
+      "fsync-dir scopes",
+      "create scopes/a/7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+      "fsync-dir scopes/a"
+    ]
+  }
+]

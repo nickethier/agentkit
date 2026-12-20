@@ -1,0 +1,124 @@
+[
+  {
+    "Source": "store(\"a\", 1); store(\"b\", {x: [1, 2]}); return load(\"a\")",
+    "OK": true,
+    "Return": 1,
+    "HeadAfter": 1,
+    "MapAfter": {
+      "a": 1,
+      "b": {
+        "x": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  {
+    "Source": "store(\"a\", 2); store(\"b\", undefined); return [load(\"a\"), load(\"b\") === undefined]",
+    "OK": true,
+    "Return": [
+      2,
+      true
+    ],
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "store(\"c\", 1); throw new Error(\"x\")",
+    "OK": false,
+    "Error": "Error: x",
+    "Return": null,
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "const v = load(\"a\"); v;\nconst codes = [];\nfor (const key of [\"\", \"a\\u0001\", \"a\\u0085\", \"k\".repeat(1025), \"\\ud800\", 7]) {\n  try { store(key, 1); codes.push(\"stored\"); } catch (e) { codes.push(e.code); }\n}\nstore(\"k\".repeat(1024), 1);\nstore(\"k\".repeat(1024), undefined);\nreturn codes",
+    "OK": true,
+    "Return": [
+      "INVALID_KEY",
+      "INVALID_KEY",
+      "INVALID_KEY",
+      "INVALID_KEY",
+      "INVALID_KEY",
+      "INVALID_KEY"
+    ],
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "try { store(\"big\", \"x\".repeat(262143)); } catch (e) { return e.code }",
+    "OK": true,
+    "Return": "KV_LIMIT_EXCEEDED",
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "let i = 0;\ntry { for (;; i++) store(\"t\" + i, \"x\".repeat(250000)); } catch (e) { throw new Error(i + \" stored, then \" + e.code + \": \" + e.message) }",
+    "OK": false,
+    "Error": "Error: 4 stored, then KV_LIMIT_EXCEEDED: all values together would be over the 1048576-byte limit",
+    "Return": null,
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "let i = 0;\ntry { for (;; i++) store(\"k\" + i, i); } catch (e) { throw new Error(i + \" stored, then \" + e.code + \": \" + e.message) }",
+    "OK": false,
+    "Error": "Error: 9999 stored, then KV_LIMIT_EXCEEDED: the state would hold more than 10000 keys",
+    "Return": null,
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "const o = load(\"missing\"); return o === undefined",
+    "OK": true,
+    "Return": true,
+    "HeadAfter": 2,
+    "MapAfter": {
+      "a": 2
+    }
+  },
+  {
+    "Source": "store(\"o\", {n: 1}); const x = load(\"o\"); x.n = 2; return [load(\"o\"), load(\"o\") === load(\"o\")]",
+    "OK": true,
+    "Return": [
+      {
+        "n": 1
+      },
+      false
+    ],
+    "HeadAfter": 3,
+    "MapAfter": {
+      "a": 2,
+      "o": {
+        "n": 1
+      }
+    }
+  },
+  {
+    "Source": "store(\"y\", 1); return load(\"y\")",
+    "OK": false,
+    "Error": "KV_CONFLICT: state changed during the script; its store() writes were discarded",
+    "Return": 1,
+    "HeadAfter": 4,
+    "MapAfter": {
+      "a": 2,
+      "o": {
+        "n": 1
+      },
+      "z": 1
+    }
+  }
+]

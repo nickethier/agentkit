@@ -1,0 +1,13 @@
+{
+  "status": "COMPLETED",
+  "output": "[\"l\",\"kill-e2e/t1#2\",\"OPERATION_INTERRUPTED\",\"a\"]",
+  "toolsLog": [
+    "kill-e2e/t1#1 lookup",
+    "kill-e2e/t1#1 lookup",
+    "kill-e2e/t1#2 put",
+    "kill-e2e/t1#2 put",
+    "kill-e2e/t1#3 c",
+    "kill-e2e/t1#4 a"
+  ],
+  "journalDigest": "sha256:c78e0400a6af1e2f67d120258f5e3d4336d26bc0d554abba41c8e7594f03ea9a"
+}

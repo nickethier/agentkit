@@ -1,0 +1,6 @@
+{
+  "status": "COMPLETED",
+  "output": "[\"a\",\"b\",\"OPERATION_INTERRUPTED\"]",
+  "toolsLog": [],
+  "journalDigest": "sha256:0383b1d3b4cfa29aeb28e4445437fd87bf2fcb5752eae4bf0b320e5ed99c9f1a"
+}

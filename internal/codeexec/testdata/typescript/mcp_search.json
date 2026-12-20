@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {"type": "string", "description": "Free-text search query.", "minLength": 1, "maxLength": 512},
+    "since": {"type": "string", "format": "date-time", "description": "Only return results after this instant."},
+    "region": {"type": "string", "pattern": "^[a-z]{2}-[a-z]+-[0-9]$", "description": "AWS region."},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20, "description": "Maximum number of results."},
+    "status": {"enum": ["open", "closed", "resolved"], "description": "Status filter."},
+    "filter": {
+      "type": "object",
+      "description": "Structured filter.",
+      "properties": {
+        "app": {"type": "string"},
+        "cluster": {"type": ["string", "null"]}
+      },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "sort": {
+      "type": "array",
+      "description": "Sort keys, applied in order.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {"type": "string"},
+          "desc": {"type": "boolean", "default": false}
+        },
+        "required": ["field"]
+      }
+    }
+  },
+  "required": ["query"]
+}

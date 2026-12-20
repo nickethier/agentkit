@@ -1,0 +1,8 @@
+{
+  "status": "CANCELLED",
+  "output": "uncertain kill-e2e/t1#1",
+  "toolsLog": [
+    "kill-e2e/t1#1 deploy"
+  ],
+  "journalDigest": "sha256:b9731dd9b1b99fa025d509d0f63c370a8c3ee4987d2c5a731578668449409155"
+}

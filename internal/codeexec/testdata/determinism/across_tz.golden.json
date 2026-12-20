@@ -1,0 +1,115 @@
+{
+  "OK": true,
+  "Return": {
+    "start": {
+      "now": 1623752430456,
+      "iso": "2021-06-15T10:20:30.456Z",
+      "string": "Tue Jun 15 2021 10:20:30 GMT+0000",
+      "call": "Tue Jun 15 2021 10:20:30 GMT+0000",
+      "date": "Tue Jun 15 2021",
+      "time": "10:20:30 GMT+0000",
+      "locale": "06/15/2021, 10:20:30 AM",
+      "localeDate": "06/15/2021",
+      "localeTime": "10:20:30 AM",
+      "fields": [
+        2021,
+        5,
+        15,
+        2,
+        10,
+        20,
+        30,
+        456,
+        121
+      ],
+      "offset": 0
+    },
+    "components": "2020-02-29T23:59:58.007Z",
+    "parsed": [
+      1577836800000,
+      1577916000000,
+      1577836800000,
+      1577880000000
+    ],
+    "set": "1999-03-03T05:06:07.008Z",
+    "random": [
+      0.10512729827314615,
+      0.46529979282058775,
+      0.015559676568955183
+    ],
+    "afterFirst": {
+      "now": 1767225602000,
+      "iso": "2026-01-01T00:00:02.000Z",
+      "string": "Thu Jan 01 2026 00:00:02 GMT+0000",
+      "call": "Thu Jan 01 2026 00:00:02 GMT+0000",
+      "date": "Thu Jan 01 2026",
+      "time": "00:00:02 GMT+0000",
+      "locale": "01/01/2026, 12:00:02 AM",
+      "localeDate": "01/01/2026",
+      "localeTime": "12:00:02 AM",
+      "fields": [
+        2026,
+        0,
+        1,
+        4,
+        0,
+        0,
+        2,
+        0,
+        126
+      ],
+      "offset": 0
+    },
+    "afterSecond": {
+      "now": 1767225604000,
+      "iso": "2026-01-01T00:00:04.000Z",
+      "string": "Thu Jan 01 2026 00:00:04 GMT+0000",
+      "call": "Thu Jan 01 2026 00:00:04 GMT+0000",
+      "date": "Thu Jan 01 2026",
+      "time": "00:00:04 GMT+0000",
+      "locale": "01/01/2026, 12:00:04 AM",
+      "localeDate": "01/01/2026",
+      "localeTime": "12:00:04 AM",
+      "fields": [
+        2026,
+        0,
+        1,
+        4,
+        0,
+        0,
+        4,
+        0,
+        126
+      ],
+      "offset": 0
+    }
+  },
+  "Console": "",
+  "Error": "",
+  "Completion": null,
+  "Ops": [
+    {
+      "Ordinal": 1,
+      "Kind": "tool",
+      "Target": "echo",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    },
+    {
+      "Ordinal": 2,
+      "Kind": "tool",
+      "Target": "echo",
+      "ArgsHash": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "Status": "settled_ok",
+      "ErrorCode": "",
+      "Truncated": false,
+      "OriginalBytes": 0,
+      "Usage": null
+    }
+  ],
+  "PendingAtEnd": null
+}

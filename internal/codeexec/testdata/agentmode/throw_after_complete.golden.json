@@ -1,0 +1,9 @@
+{
+  "OK": false,
+  "Return": null,
+  "Console": "",
+  "Error": "Error: boom",
+  "Completion": null,
+  "Ops": null,
+  "PendingAtEnd": null
+}

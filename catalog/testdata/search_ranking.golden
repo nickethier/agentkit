@@ -1,0 +1,41 @@
+fetch logs for a pod
+  tool  k8s_pod_logs         3.1298
+  tool  batch_task_logs      1.7115
+  group k8s                  1.3800
+  group batch                0.5163
+container logs
+  tool  k8s_pod_logs         1.8029
+  group batch                1.2717
+  tool  batch_task_logs      0.9560
+  group k8s                  0.5602
+metric tag keys
+  tool  prom_listTagKeys     4.1200
+  tool  prom_list_metrics    0.6712
+  group prom                 0.6185
+listTagKeys
+  tool  prom_listTagKeys     4.3728
+  tool  batch_list_tasks     0.9873
+  tool  prom_list_metrics    0.9639
+  tool  k8s_events           0.6753
+time series query
+  tool  prom_query           2.8696
+  group prom                 2.2664
+batch job
+  tool  batch_get_job        2.4507
+  tool  batch_list_tasks     1.9607
+  group batch                1.0738
+  tool  batch_task_logs      1.0134
+search messages
+  tool  slack_search         2.9103
+  tool  slack_read_thread    0.8961
+kubernetes events namespace
+  tool  k8s_events           3.8086
+  group k8s                  0.8875
+  tool  k8s_get              0.8875
+  tool  k8s_pod_logs         0.7688
+metrics
+  tool  prom_list_metrics    1.0102
+  group prom                 0.7688
+  tool  prom_listTagKeys     0.7688
+  tool  prom_query           0.7688
+nonexistent thing

@@ -1,0 +1,95 @@
+{
+  "Records": [
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 1,
+      "events": [
+        {
+          "kind": "code.op.started.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:01Z",
+          "payload": {
+            "ordinal": 1,
+            "kind": "tool",
+            "target": "fetch",
+            "argsHash": "sha256:6b639c83e3d95593aa662a3add89772cccdc76a731ff8fbf5c698719e2606e9c",
+            "args": {
+              "key": "big"
+            },
+            "effects": {
+              "readOnly": true,
+              "idempotent": false
+            },
+            "attempt": 1
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 2,
+      "events": [
+        {
+          "kind": "code.op.settled.v1",
+          "op": "case-42.coord/t3#1",
+          "at": "2026-01-01T00:00:02Z",
+          "payload": {
+            "ordinal": 1,
+            "ok": false,
+            "error": {
+              "message": "result too large"
+            },
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "stream": "case-42.coord/t3/code",
+      "seq": 3,
+      "events": [
+        {
+          "kind": "code.completed.v1",
+          "at": "2026-01-01T00:00:03Z",
+          "payload": {
+            "ok": true,
+            "return": "result too large",
+            "console": "",
+            "completion": "result too large",
+            "ops": [
+              {
+                "ordinal": 1,
+                "kind": "tool",
+                "target": "fetch",
+                "argsHash": "sha256:6b639c83e3d95593aa662a3add89772cccdc76a731ff8fbf5c698719e2606e9c",
+                "status": "settled_error"
+              }
+            ],
+            "pendingAtEnd": []
+          }
+        }
+      ]
+    }
+  ],
+  "Result": {
+    "OK": true,
+    "Return": "result too large",
+    "Console": "",
+    "Error": "",
+    "Completion": "result too large",
+    "Ops": [
+      {
+        "Ordinal": 1,
+        "Kind": "tool",
+        "Target": "fetch",
+        "ArgsHash": "sha256:6b639c83e3d95593aa662a3add89772cccdc76a731ff8fbf5c698719e2606e9c",
+        "Status": "settled_error",
+        "ErrorCode": "",
+        "Truncated": false,
+        "OriginalBytes": 0,
+        "Usage": null
+      }
+    ],
+    "PendingAtEnd": null
+  }
+}
