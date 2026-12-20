@@ -42,16 +42,20 @@ type TurnComplete struct {
 // InputTokens is the full prompt, including cached tokens, for every
 // provider. The cache fields break out the cached portion of it.
 //
+// Complete distinguishes final reported usage (including explicit zero counts)
+// from missing or provisional counts on interrupted attempts.
+//
 // CacheReadInputTokens and CacheCreationInputTokens are populated when the
 // provider supports prompt caching. For providers that don't, both stay zero.
 // Anthropic populates both. OpenAI-compat populates only CacheReadInputTokens
 // (from prompt_tokens_details.cached_tokens) since OpenAI's auto-caching has
 // no concept of an explicit cache write.
 type Usage struct {
-	InputTokens              int `json:"input_tokens"`
-	OutputTokens             int `json:"output_tokens"`
-	CacheReadInputTokens     int `json:"cache_read_input_tokens,omitempty"`
-	CacheCreationInputTokens int `json:"cache_creation_input_tokens,omitempty"`
+	InputTokens              int  `json:"input_tokens"`
+	OutputTokens             int  `json:"output_tokens"`
+	CacheReadInputTokens     int  `json:"cache_read_input_tokens,omitempty"`
+	CacheCreationInputTokens int  `json:"cache_creation_input_tokens,omitempty"`
+	Complete                 bool `json:"complete,omitempty"`
 }
 
 // SessionStart is emitted when the agent loop begins.

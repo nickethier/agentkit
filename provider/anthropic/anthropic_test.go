@@ -982,7 +982,7 @@ func TestSingleAttemptUsageOnError(t *testing.T) {
 		{"accumulation_error", known + textDeltaEvent(0, "private remote body"), true, core.Usage{InputTokens: 9, OutputTokens: 1, CacheReadInputTokens: 3, CacheCreationInputTokens: 4}},
 		{"no_usage_error", sseEvent("message_start", `{private remote body`), true, core.Usage{}},
 		{"no_usage_incomplete", "", true, core.Usage{}},
-		{"ordinary_error", known + sseEvent("message_stop", `{private remote body`), false, core.Usage{}}} {
+		{"ordinary_error", known + sseEvent("message_stop", `{private remote body`), false, core.Usage{InputTokens: 9, OutputTokens: 1, CacheReadInputTokens: 3, CacheCreationInputTokens: 4}}} {
 		t.Run(tc.name, func(t *testing.T) {
 			var requests atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 
 	sdk "github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
@@ -71,13 +72,17 @@ func (c *Completer) Stream(ctx context.Context, params core.CompleteParams) (*co
 }
 
 func (c *Completer) stream(ctx context.Context, params core.CompleteParams, bounded bool, byteLimit int, requestOptions ...option.RequestOption) (*core.StreamIter, error) {
+	msgs, err := translateMessages(params.Messages)
+	if err != nil {
+		return nil, err
+	}
 	sdkParams := sdk.MessageNewParams{
 		Model:     sdk.Model(params.Model),
 		MaxTokens: int64(params.MaxTokens),
 		System: []sdk.TextBlockParam{
 			{Text: params.SystemPrompt, CacheControl: sdk.NewCacheControlEphemeralParam()},
 		},
-		Messages: translateMessages(params.Messages),
+		Messages: msgs,
 	}
 	if len(params.Tools) > 0 {
 		sdkParams.Tools = translateTools(params.Tools)
@@ -118,36 +123,50 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 	// allowance, so the response byte budget doubles as the block-count
 	// ceiling.
 	accumulator := responseAccumulator{remaining: byteLimit, maxBlocks: byteLimit}
+	var sawStart, sawDelta, sawStop bool
 
 	for stream.Next() {
 		evt := stream.Current()
+		switch evt.Type {
+		case "message_start":
+			sawStart = true
+		case "message_delta":
+			sawDelta = true
+		case "message_stop":
+			sawStop = true
+		}
 		if bounded {
 			overflow, err := accumulator.add(&accumulated, evt)
 			if err != nil {
-				return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated).Usage}, err), nil
+				return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated, false).Usage}, err), nil
 			}
 			if overflow {
 				return core.NewStreamIter(nil, boundedResponse(accumulated), nil), nil
 			}
 		} else if err := accumulated.Accumulate(evt); err != nil {
-			return core.NewStreamIter(nil, core.CompleteResponse{}, fmt.Errorf("accumulate: %w", err)), nil
+			return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated, false).Usage}, &core.CompletionError{
+				Kind:     core.KindInterrupted,
+				Provider: "anthropic",
+				Message:  "accumulate stream event",
+				Err:      err,
+			}), nil
 		}
 		if d := extractDelta(evt); d != nil {
 			deltas = append(deltas, d)
 		}
 	}
 	if err := stream.Err(); err != nil {
-		if bounded {
-			// On failure only already-reported native usage is meaningful.
-			return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated).Usage}, errors.New("provider stream failed")), nil
-		}
-		return core.NewStreamIter(nil, core.CompleteResponse{}, err), nil
+		return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated, false).Usage}, classifyAnthropicError(err, bounded)), nil
 	}
 
-	if bounded && !accumulator.stopped {
-		return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated).Usage}, errors.New("incomplete provider stream")), nil
+	if !sawStop || accumulated.StopReason == "" || (bounded && !accumulator.stopped) {
+		return core.NewStreamIter(nil, core.CompleteResponse{Usage: translateResponse(accumulated, false).Usage}, &core.CompletionError{
+			Kind:     core.KindInterrupted,
+			Provider: "anthropic",
+			Message:  "incomplete provider stream",
+		}), nil
 	}
-	resp := translateResponse(accumulated)
+	resp := translateResponse(accumulated, sawStart && sawDelta && sawStop)
 	return core.NewStreamIter(deltas, resp, nil), nil
 }
 
@@ -184,7 +203,51 @@ func extractDelta(evt sdk.MessageStreamEventUnion) core.Delta {
 	return nil
 }
 
-func translateResponse(msg sdk.Message) core.CompleteResponse {
+func classifyAnthropicError(err error, sanitize bool) error {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	var apiErr *sdk.Error
+	if errors.As(err, &apiErr) {
+		kind := core.KindRejected
+		if apiErr.StatusCode == 429 || apiErr.StatusCode == 529 || apiErr.StatusCode >= 500 {
+			kind = core.KindTransient
+		}
+		ce := &core.CompletionError{
+			Kind:       kind,
+			Provider:   "anthropic",
+			StatusCode: apiErr.StatusCode,
+			Message:    "provider request failed",
+		}
+		if !sanitize {
+			ce.Err = err
+		}
+		return ce
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		ce := &core.CompletionError{
+			Kind:     core.KindTransient,
+			Provider: "anthropic",
+			Message:  "network error",
+		}
+		if !sanitize {
+			ce.Err = err
+		}
+		return ce
+	}
+	ce := &core.CompletionError{
+		Kind:     core.KindInterrupted,
+		Provider: "anthropic",
+		Message:  "provider stream failed",
+	}
+	if !sanitize {
+		ce.Err = err
+	}
+	return ce
+}
+
+func translateResponse(msg sdk.Message, complete bool) core.CompleteResponse {
 	var content []core.ContentBlock
 	for _, block := range msg.Content {
 		switch block.Type {
@@ -211,13 +274,21 @@ func translateResponse(msg sdk.Message) core.CompleteResponse {
 			OutputTokens:             int(msg.Usage.OutputTokens),
 			CacheReadInputTokens:     int(msg.Usage.CacheReadInputTokens),
 			CacheCreationInputTokens: int(msg.Usage.CacheCreationInputTokens),
+			Complete:                 complete,
 		},
 	}
 }
 
-func translateMessages(msgs []core.Message) []sdk.MessageParam {
+func translateMessages(msgs []core.Message) ([]sdk.MessageParam, error) {
 	result := make([]sdk.MessageParam, len(msgs))
 	for i, msg := range msgs {
+		if msg.Replay != nil && msg.Replay.Provider != "anthropic" {
+			return nil, &core.CompletionError{
+				Kind:     core.KindInvalidProposal,
+				Provider: "anthropic",
+				Message:  fmt.Sprintf("mismatched replay provider %q", msg.Replay.Provider),
+			}
+		}
 		var blocks []sdk.ContentBlockParamUnion
 		for _, block := range msg.Content {
 			switch b := block.(type) {
@@ -240,7 +311,7 @@ func translateMessages(msgs []core.Message) []sdk.MessageParam {
 			Content: blocks,
 		}
 	}
-	return result
+	return result, nil
 }
 
 func translateTools(tools []core.ToolDef) []sdk.ToolUnionParam {
@@ -383,7 +454,7 @@ func (a *responseAccumulator) add(msg *sdk.Message, evt sdk.MessageStreamEventUn
 }
 
 func boundedResponse(msg sdk.Message) core.CompleteResponse {
-	resp := translateResponse(msg)
+	resp := translateResponse(msg, false)
 	var calls []core.ContentBlock
 	for _, block := range resp.Content {
 		if call, ok := block.(*core.ToolCallBlock); ok {

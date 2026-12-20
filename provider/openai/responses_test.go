@@ -3,6 +3,7 @@ package openai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -206,22 +207,32 @@ func TestResponsesToolRoundTripAndEfforts(t *testing.T) {
 	}
 }
 func TestResponsesIncompleteAndErrors(t *testing.T) {
-	for _, tc := range []struct{ name, events, wantStop, wantErr string }{
-		{"incomplete", responseEvent("response.incomplete", `{"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]}}`), "max_tokens", ""},
-		{"failed", responseEvent("response.failed", `{"type":"response.failed","response":{"status":"failed","error":{"message":"gateway failed"}}}`), "", "gateway failed"},
-		{"error", responseEvent("error", `{"type":"error","message":"bad request"}`), "", "bad request"},
-		{"truncated stream", responseEvent("response.output_text.delta", `{"type":"response.output_text.delta","delta":"partial"}`), "", "without completion"},
+	for _, tc := range []struct {
+		name     string
+		events   string
+		wantKind error
+		wantSub  string
+	}{
+		{"incomplete", responseEvent("response.incomplete", `{"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]}}`), core.ErrTokenLimit, "max_output_tokens"},
+		{"failed", responseEvent("response.failed", `{"type":"response.failed","response":{"status":"failed","error":{"code":"server_error","message":"gateway failed"}}}`), core.ErrTransient, "gateway failed"},
+		{"error", responseEvent("error", `{"type":"error","code":"invalid_request","message":"bad request"}`), core.ErrRejected, "bad request"},
+		{"truncated stream", responseEvent("response.output_text.delta", `{"type":"response.output_text.delta","delta":"partial"}`), core.ErrInterrupted, "without terminal event"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := responseServer(t, tc.events, nil)
 			defer srv.Close()
 			_, resp, err := runResponse(t, srv, core.CompleteParams{Model: "gpt-4.1"})
-			if tc.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-					t.Errorf("err=%v", err)
-				}
-			} else if err != nil || resp.StopReason != tc.wantStop {
-				t.Errorf("response=%+v err=%v", resp, err)
+			if err == nil {
+				t.Fatalf("expected error, got resp=%+v", resp)
+			}
+			if !errors.Is(err, tc.wantKind) {
+				t.Errorf("err=%v, want errors.Is(_, %v)", err, tc.wantKind)
+			}
+			if !strings.Contains(err.Error(), tc.wantSub) {
+				t.Errorf("err=%q, want substring %q", err.Error(), tc.wantSub)
+			}
+			if len(resp.Content) != 0 {
+				t.Errorf("failed response exposed content: %+v", resp.Content)
 			}
 		})
 	}

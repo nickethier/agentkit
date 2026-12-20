@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 )
 
 // Completer abstracts an LLM completion backend.
@@ -44,6 +46,82 @@ type CompleteResponse struct {
 	Content    []ContentBlock
 	StopReason string
 	Usage      Usage
+	Replay     *ReplayData
+}
+
+// Complete runs a single model turn through completer without executing tools
+// or continuing the conversation. It drains the stream iterator, checks both
+// Stream and iterator errors, honors ctx cancellation, and enforces the
+// single-turn completion contract: only a validated, successful turn returns
+// executable tool calls. On error, Content and Replay are withheld while any
+// reported Usage is preserved.
+func Complete(ctx context.Context, completer Completer, params CompleteParams) (CompleteResponse, error) {
+	if completer == nil {
+		return CompleteResponse{}, errors.New("core: completer is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return CompleteResponse{}, err
+	}
+	iter, err := completer.Stream(ctx, params)
+	if err != nil {
+		return CompleteResponse{}, err
+	}
+	if iter == nil {
+		return CompleteResponse{}, &CompletionError{
+			Kind:    KindInterrupted,
+			Message: "completer returned nil stream iterator",
+		}
+	}
+	for iter.Next() {
+		if err := ctx.Err(); err != nil {
+			return CompleteResponse{Usage: iter.Response().Usage}, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return CompleteResponse{Usage: iter.Response().Usage}, err
+	}
+	resp := iter.Response()
+	if err := iter.Err(); err != nil {
+		return CompleteResponse{Usage: resp.Usage}, err
+	}
+	switch resp.StopReason {
+	case "":
+		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+			Kind:    KindInterrupted,
+			Message: "completion ended without a stop reason",
+		}
+	case "max_tokens", "response_size_exceeded":
+		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+			Kind:    KindTokenLimit,
+			Code:    resp.StopReason,
+			Message: fmt.Sprintf("completion stopped with %s", resp.StopReason),
+		}
+	case "refusal":
+		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+			Kind:    KindRejected,
+			Code:    "refusal",
+			Message: "model refused completion",
+		}
+	}
+	for _, block := range resp.Content {
+		tc, ok := block.(*ToolCallBlock)
+		if !ok {
+			continue
+		}
+		if tc.ID == "" || tc.Name == "" {
+			return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+				Kind:    KindInvalidProposal,
+				Message: "tool call missing id or name",
+			}
+		}
+		if len(tc.Input) == 0 || !json.Valid(tc.Input) {
+			return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+				Kind:    KindInvalidProposal,
+				Message: fmt.Sprintf("tool call %q has invalid JSON input", tc.Name),
+			}
+		}
+	}
+	return resp, nil
 }
 
 // Delta is a sealed interface for streaming events from the provider.

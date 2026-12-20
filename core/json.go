@@ -79,7 +79,8 @@ func (m Message) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Role    Role              `json:"role"`
 		Content []json.RawMessage `json:"content"`
-	}{Role: m.Role, Content: raw})
+		Replay  *ReplayData       `json:"replay,omitempty"`
+	}{Role: m.Role, Content: raw, Replay: m.Replay})
 }
 
 // UnmarshalJSON implements json.Unmarshaler for Message.
@@ -87,6 +88,7 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 	var wire struct {
 		Role    Role              `json:"role"`
 		Content []json.RawMessage `json:"content"`
+		Replay  *ReplayData       `json:"replay,omitempty"`
 	}
 	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
@@ -97,6 +99,7 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 	}
 	m.Role = wire.Role
 	m.Content = blocks
+	m.Replay = wire.Replay
 	return nil
 }
 
@@ -110,7 +113,8 @@ func (r CompleteResponse) MarshalJSON() ([]byte, error) {
 		Content    []json.RawMessage `json:"content"`
 		StopReason string            `json:"stop_reason"`
 		Usage      Usage             `json:"usage"`
-	}{Content: raw, StopReason: r.StopReason, Usage: r.Usage})
+		Replay     *ReplayData       `json:"replay,omitempty"`
+	}{Content: raw, StopReason: r.StopReason, Usage: r.Usage, Replay: r.Replay})
 }
 
 // UnmarshalJSON implements json.Unmarshaler for CompleteResponse.
@@ -119,6 +123,7 @@ func (r *CompleteResponse) UnmarshalJSON(data []byte) error {
 		Content    []json.RawMessage `json:"content"`
 		StopReason string            `json:"stop_reason"`
 		Usage      Usage             `json:"usage"`
+		Replay     *ReplayData       `json:"replay,omitempty"`
 	}
 	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
@@ -130,5 +135,6 @@ func (r *CompleteResponse) UnmarshalJSON(data []byte) error {
 	r.Content = blocks
 	r.StopReason = wire.StopReason
 	r.Usage = wire.Usage
+	r.Replay = wire.Replay
 	return nil
 }
