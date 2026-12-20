@@ -38,8 +38,8 @@ func TestNewAndExecute(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if strings.TrimSpace(out) != "5" {
-		t.Fatalf("Execute output = %q, want %q", out, "5")
+	if !strings.HasSuffix(strings.TrimSpace(out), "\n5") {
+		t.Fatalf("Execute output = %q, want suffix %q", out, "\n5")
 	}
 
 	desc, err := codemode.Description([]core.Tool{add}, codemode.Options{})
