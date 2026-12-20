@@ -137,6 +137,48 @@ func adapters() []providerAdapter {
 			},
 			mismatchedReplayProvider: "anthropic",
 		},
+		{
+			name: "openai-chat",
+			new: func(_ *testing.T, url string, client *http.Client, maxBytes int) core.Completer {
+				opts := []openai.Option{openai.WithBaseURL(url), openai.WithHTTPClient(client)}
+				if maxBytes > 0 {
+					opts = append(opts, openai.WithMaxResponseBytes(maxBytes))
+				}
+				return openai.New("test-key", opts...)
+			},
+			interruptedAfterToolCall: func() string {
+				return "data: " + `{"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"q\":\"ok\"}"}}]}}]}` + "\n\n"
+			},
+			tokenLimitAfterToolCall: func() string {
+				return "data: " + `{"id":"c2","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"q\":\"ok\"}"}}]}}]}` + "\n\n" +
+					"data: " + `{"id":"c2","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}` + "\n\n" +
+					"data: " + `{"id":"c2","object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":12,"completion_tokens":64}}` + "\n\n" +
+					"data: [DONE]\n\n"
+			},
+			refusal: func() string {
+				return "data: " + `{"id":"c3","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","refusal":"cannot comply"}}]}` + "\n\n" +
+					"data: " + `{"id":"c3","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n" +
+					"data: " + `{"id":"c3","object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":10,"completion_tokens":3}}` + "\n\n" +
+					"data: [DONE]\n\n"
+			},
+			oversizedText: func() string {
+				return "data: " + `{"id":"c4","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":"0123456789abcdef0123456789"}}]}` + "\n\n" +
+					"data: " + `{"id":"c4","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n" +
+					"data: [DONE]\n\n"
+			},
+			oversizedToolArgs: func() string {
+				return "data: " + `{"id":"c5","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"q\":\"0123456789abcdef0123456789\"}"}}]}}]}` + "\n\n" +
+					"data: " + `{"id":"c5","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}` + "\n\n" +
+					"data: [DONE]\n\n"
+			},
+			explicitZeroUsage: func() string {
+				return "data: " + `{"id":"c6","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"}}]}` + "\n\n" +
+					"data: " + `{"id":"c6","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n" +
+					"data: " + `{"id":"c6","object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":0,"completion_tokens":0}}` + "\n\n" +
+					"data: [DONE]\n\n"
+			},
+			mismatchedReplayProvider: openai.ResponsesReplayProvider,
+		},
 	}
 }
 
@@ -154,36 +196,38 @@ func sseServer(t *testing.T, body string) *httptest.Server {
 func TestProviderSingleTurnConformance(t *testing.T) {
 	for _, a := range adapters() {
 		t.Run(a.name, func(t *testing.T) {
-			t.Run("http 429 with max retries 0 sees exactly one attempt", func(t *testing.T) {
-				var attempts atomic.Int32
-				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					attempts.Add(1)
-					_, _ = io.Copy(io.Discard, r.Body)
-					w.Header().Set("Content-Type", "application/json")
-					w.WriteHeader(http.StatusTooManyRequests)
-					_, _ = io.WriteString(w, `{"error":{"type":"rate_limit_error","code":"rate_limit_exceeded","message":"slow down"}}`)
-				}))
-				defer srv.Close()
+			for _, statusCode := range []int{http.StatusTooManyRequests, http.StatusRequestTimeout} {
+				t.Run(fmt.Sprintf("http %d with max retries 0 sees exactly one attempt", statusCode), func(t *testing.T) {
+					var attempts atomic.Int32
+					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+						attempts.Add(1)
+						_, _ = io.Copy(io.Discard, r.Body)
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(statusCode)
+						_, _ = io.WriteString(w, `{"error":{"type":"transient_error","code":"transient","message":"retry later"}}`)
+					}))
+					defer srv.Close()
 
-				c := a.new(t, srv.URL, srv.Client(), 0)
-				resp, err := core.Complete(context.Background(), c, core.CompleteParams{
-					Model:    "test-model",
-					Messages: []core.Message{{Role: core.RoleUser, Content: []core.ContentBlock{&core.TextBlock{Text: "hi"}}}},
-				}.WithMaxRetries(0))
-				if !errors.Is(err, core.ErrTransient) {
-					t.Fatalf("err = %v, want ErrTransient", err)
-				}
-				var ce *core.CompletionError
-				if !errors.As(err, &ce) || ce.StatusCode != http.StatusTooManyRequests {
-					t.Fatalf("CompletionError = %+v, want StatusCode 429", ce)
-				}
-				if attempts.Load() != 1 {
-					t.Fatalf("attempts = %d, want 1", attempts.Load())
-				}
-				if len(resp.Content) != 0 {
-					t.Fatalf("429 response exposed content: %+v", resp.Content)
-				}
-			})
+					c := a.new(t, srv.URL, srv.Client(), 0)
+					resp, err := core.Complete(context.Background(), c, core.CompleteParams{
+						Model:    "test-model",
+						Messages: []core.Message{{Role: core.RoleUser, Content: []core.ContentBlock{&core.TextBlock{Text: "hi"}}}},
+					}.WithMaxRetries(0))
+					if !errors.Is(err, core.ErrTransient) {
+						t.Fatalf("err = %v, want ErrTransient", err)
+					}
+					var ce *core.CompletionError
+					if !errors.As(err, &ce) || ce.StatusCode != statusCode {
+						t.Fatalf("CompletionError = %+v, want StatusCode %d", ce, statusCode)
+					}
+					if attempts.Load() != 1 {
+						t.Fatalf("attempts = %d, want 1", attempts.Load())
+					}
+					if len(resp.Content) != 0 {
+						t.Fatalf("%d response exposed content: %+v", statusCode, resp.Content)
+					}
+				})
+			}
 
 			for _, bounded := range []int{0, 4096} {
 				mode := "unbounded"
@@ -436,4 +480,129 @@ func TestOpenAIResponsesSpecificContract(t *testing.T) {
 			t.Errorf("function_call_output item = %v", fco)
 		}
 	})
+
+	t.Run("large encrypted_content bounded by WithMaxResponseBytes", func(t *testing.T) {
+		huge := strings.Repeat("x", 200)
+		body := responsesSSE("response.completed", fmt.Sprintf(`{"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_1","encrypted_content":%q},{"type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":10,"output_tokens":2,"input_tokens_details":{"cached_tokens":0}}}}`, huge))
+		srv := sseServer(t, body)
+		c := openai.NewResponses("test-key", openai.WithBaseURL(srv.URL), openai.WithHTTPClient(srv.Client()), openai.WithMaxResponseBytes(64))
+		resp, err := core.Complete(context.Background(), c, core.CompleteParams{Model: "gpt-4.1"}.WithMaxRetries(0))
+		if !errors.Is(err, core.ErrTokenLimit) {
+			t.Fatalf("err = %v, want ErrTokenLimit", err)
+		}
+		if len(resp.Content) != 0 || resp.Replay != nil {
+			t.Fatalf("oversized replay exposed content/replay: %+v", resp)
+		}
+		if !resp.Usage.Complete || resp.Usage.InputTokens != 10 || resp.Usage.OutputTokens != 2 {
+			t.Fatalf("usage = %+v, want complete 10/2", resp.Usage)
+		}
+	})
+
+	t.Run("edited restored message or invalid replay rejected before HTTP", func(t *testing.T) {
+		var requests atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+		defer srv.Close()
+		c := openai.NewResponses("test-key", openai.WithBaseURL(srv.URL), openai.WithHTTPClient(srv.Client()))
+
+		validItems := []json.RawMessage{
+			json.RawMessage(`{"type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"original secret"}]}`),
+		}
+		for _, tc := range []struct {
+			name string
+			msg  core.Message
+		}{
+			{
+				name: "redacted text",
+				msg: core.Message{
+					Role:    core.RoleAssistant,
+					Content: []core.ContentBlock{&core.TextBlock{Text: "[REDACTED]"}},
+					Replay:  &core.ReplayData{Provider: openai.ResponsesReplayProvider, Items: validItems},
+				},
+			},
+			{
+				name: "empty replay items",
+				msg: core.Message{
+					Role:    core.RoleAssistant,
+					Content: []core.ContentBlock{&core.TextBlock{Text: "hi"}},
+					Replay:  &core.ReplayData{Provider: openai.ResponsesReplayProvider, Items: nil},
+				},
+			},
+			{
+				name: "replay on user message",
+				msg: core.Message{
+					Role:    core.RoleUser,
+					Content: []core.ContentBlock{&core.TextBlock{Text: "original secret"}},
+					Replay:  &core.ReplayData{Provider: openai.ResponsesReplayProvider, Items: validItems},
+				},
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := core.Complete(context.Background(), c, core.CompleteParams{
+					Model:    "gpt-4.1",
+					Messages: []core.Message{tc.msg},
+				}.WithMaxRetries(0))
+				if !errors.Is(err, core.ErrInvalidProposal) {
+					t.Fatalf("err = %v, want ErrInvalidProposal", err)
+				}
+			})
+		}
+		if requests.Load() != 0 {
+			t.Fatalf("invalid replay sent %d HTTP requests, want 0", requests.Load())
+		}
+	})
+}
+
+func TestAnthropicUsageFieldCompleteness(t *testing.T) {
+	for _, bounded := range []int{0, 4096} {
+		mode := "unbounded"
+		if bounded > 0 {
+			mode = "bounded"
+		}
+		t.Run(mode, func(t *testing.T) {
+			for _, tc := range []struct {
+				name         string
+				startUsage   string
+				deltaUsage   string
+				wantComplete bool
+			}{
+				{"missing input", `{"output_tokens":0}`, `{"output_tokens":5}`, false},
+				{"missing final output", `{"input_tokens":10,"output_tokens":0}`, `{}`, false},
+				{"explicit zeros", `{"input_tokens":0,"output_tokens":0}`, `{"output_tokens":0}`, true},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					body := anthropicSSE("message_start", fmt.Sprintf(`{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[],"model":"claude-sonnet-4-6","stop_reason":null,"usage":%s}}`, tc.startUsage)) +
+						anthropicSSE("content_block_start", `{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`) +
+						anthropicSSE("content_block_delta", `{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}`) +
+						anthropicSSE("content_block_stop", `{"type":"content_block_stop","index":0}`) +
+						anthropicSSE("message_delta", fmt.Sprintf(`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":%s}`, tc.deltaUsage)) +
+						anthropicSSE("message_stop", `{"type":"message_stop"}`)
+					srv := sseServer(t, body)
+					client := sdk.NewClient(
+						anthropicopt.WithAPIKey("test-key"),
+						anthropicopt.WithBaseURL(srv.URL),
+						anthropicopt.WithHTTPClient(srv.Client()),
+					)
+					var c core.Completer
+					if bounded > 0 {
+						c = anthropic.New(&client, anthropic.WithMaxResponseBytes(bounded))
+					} else {
+						c = anthropic.New(&client)
+					}
+					resp, err := core.Complete(context.Background(), c, core.CompleteParams{
+						Model:    "claude-sonnet-4-6",
+						Messages: []core.Message{{Role: core.RoleUser, Content: []core.ContentBlock{&core.TextBlock{Text: "hi"}}}},
+					}.WithMaxRetries(0))
+					if err != nil {
+						t.Fatalf("Complete: %v", err)
+					}
+					if resp.Usage.Complete != tc.wantComplete {
+						t.Fatalf("Usage.Complete = %v, want %v (usage=%+v)", resp.Usage.Complete, tc.wantComplete, resp.Usage)
+					}
+				})
+			}
+		})
+	}
 }

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -84,44 +85,99 @@ func Complete(ctx context.Context, completer Completer, params CompleteParams) (
 	if err := iter.Err(); err != nil {
 		return CompleteResponse{Usage: resp.Usage}, err
 	}
+	if err := validateCompleteResponse(resp); err != nil {
+		return CompleteResponse{Usage: resp.Usage}, err
+	}
+	return resp, nil
+}
+
+func validateCompleteResponse(resp CompleteResponse) error {
 	switch resp.StopReason {
 	case "":
-		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+		return &CompletionError{
 			Kind:    KindInterrupted,
 			Message: "completion ended without a stop reason",
 		}
-	case "max_tokens", "response_size_exceeded":
-		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+	case "pause_turn":
+		return &CompletionError{
+			Kind:    KindInterrupted,
+			Code:    resp.StopReason,
+			Message: "completion paused before finishing turn",
+		}
+	case "max_tokens", "max_output_tokens", "length", "model_context_window_exceeded", "response_size_exceeded":
+		return &CompletionError{
 			Kind:    KindTokenLimit,
 			Code:    resp.StopReason,
 			Message: fmt.Sprintf("completion stopped with %s", resp.StopReason),
 		}
-	case "refusal":
-		return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+	case "refusal", "content_filter":
+		return &CompletionError{
 			Kind:    KindRejected,
-			Code:    "refusal",
-			Message: "model refused completion",
+			Code:    resp.StopReason,
+			Message: fmt.Sprintf("completion rejected with %s", resp.StopReason),
+		}
+	case "end_turn", "stop", "stop_sequence", "tool_use":
+		// Allowed successful terminal stop reasons.
+	default:
+		return &CompletionError{
+			Kind:    KindUnsupportedOutput,
+			Code:    resp.StopReason,
+			Message: fmt.Sprintf("unsupported stop reason %q", resp.StopReason),
 		}
 	}
+
+	seenIDs := make(map[string]struct{})
+	toolCalls := 0
 	for _, block := range resp.Content {
 		tc, ok := block.(*ToolCallBlock)
 		if !ok {
 			continue
 		}
+		toolCalls++
 		if tc.ID == "" || tc.Name == "" {
-			return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+			return &CompletionError{
 				Kind:    KindInvalidProposal,
 				Message: "tool call missing id or name",
 			}
 		}
-		if len(tc.Input) == 0 || !json.Valid(tc.Input) {
-			return CompleteResponse{Usage: resp.Usage}, &CompletionError{
+		if _, dup := seenIDs[tc.ID]; dup {
+			return &CompletionError{
 				Kind:    KindInvalidProposal,
-				Message: fmt.Sprintf("tool call %q has invalid JSON input", tc.Name),
+				Message: fmt.Sprintf("duplicate tool call id %q", tc.ID),
+			}
+		}
+		seenIDs[tc.ID] = struct{}{}
+		if !isJSONObject(tc.Input) {
+			return &CompletionError{
+				Kind:    KindInvalidProposal,
+				Message: fmt.Sprintf("tool call %q input must be a JSON object", tc.Name),
 			}
 		}
 	}
-	return resp, nil
+
+	if resp.StopReason == "tool_use" && toolCalls == 0 {
+		return &CompletionError{
+			Kind:    KindInvalidProposal,
+			Code:    resp.StopReason,
+			Message: "tool_use stop reason without any tool calls",
+		}
+	}
+	if resp.StopReason != "tool_use" && toolCalls > 0 {
+		return &CompletionError{
+			Kind:    KindInvalidProposal,
+			Code:    resp.StopReason,
+			Message: fmt.Sprintf("unexpected tool calls with stop reason %q", resp.StopReason),
+		}
+	}
+	return nil
+}
+
+func isJSONObject(raw json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) < 2 || trimmed[0] != '{' || trimmed[len(trimmed)-1] != '}' {
+		return false
+	}
+	return json.Valid(trimmed)
 }
 
 // Delta is a sealed interface for streaming events from the provider.

@@ -84,10 +84,16 @@ func (s *Session) run(ctx context.Context, cfg Config) {
 
 		resp := iter.Response()
 
-		messages = append(messages, Message{Role: RoleAssistant, Content: resp.Content})
-
 		totalIn += resp.Usage.InputTokens
 		totalOut += resp.Usage.OutputTokens
+
+		if err := validateCompleteResponse(resp); err != nil {
+			s.emit(ctx, &Error{Err: err})
+			finish(err)
+			return
+		}
+
+		messages = append(messages, AssistantMessage(resp))
 		totalTurns++
 
 		hookResp := &Response{

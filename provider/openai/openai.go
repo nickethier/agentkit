@@ -215,7 +215,10 @@ func (c *Completer) Stream(ctx context.Context, params core.CompleteParams) (*co
 }
 
 func (c *Completer) stream(ctx context.Context, params core.CompleteParams, bounded bool, byteLimit int, requestOptions ...option.RequestOption) (*core.StreamIter, error) {
-	messages := translateMessages(params.SystemPrompt, params.Messages)
+	messages, err := translateMessages(params.SystemPrompt, params.Messages)
+	if err != nil {
+		return nil, err
+	}
 
 	sdkParams := openai.ChatCompletionNewParams{
 		Model:    params.Model,
@@ -244,18 +247,25 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 	var deltas []core.Delta
 	acc := openai.ChatCompletionAccumulator{}
 	var cachedTokens int64
+	var hasPromptUsage, hasCompletionUsage bool
 	remaining := byteLimit
 
 	for stream.Next() {
 		chunk := stream.Current()
+		if chunk.Usage.JSON.PromptTokens.Valid() {
+			hasPromptUsage = true
+		}
+		if chunk.Usage.JSON.CompletionTokens.Valid() {
+			hasCompletionUsage = true
+		}
 		if bounded {
 			exceeded := false
 			if len(chunk.Choices) > 1 {
-				return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("invalid provider stream")), nil
+				return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, errors.New("invalid provider stream")), nil
 			}
 			for _, choice := range chunk.Choices {
 				if choice.Index != 0 {
-					return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("invalid provider stream")), nil
+					return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, errors.New("invalid provider stream")), nil
 				}
 				toolCount := 0
 				if len(acc.Choices) > 0 {
@@ -263,7 +273,7 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 				}
 				for _, tc := range choice.Delta.ToolCalls {
 					if tc.Index < 0 || tc.Index > int64(toolCount) {
-						return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("invalid provider stream")), nil
+						return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, errors.New("invalid provider stream")), nil
 					}
 					if tc.Index == int64(toolCount) {
 						toolCount++
@@ -305,7 +315,7 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 			}
 		}
 		if !acc.AddChunk(chunk) && bounded {
-			return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("invalid provider stream")), nil
+			return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, errors.New("invalid provider stream")), nil
 		}
 		// OpenAI emits usage on the final chunk only (when IncludeUsage is set),
 		// and that chunk carries totals — not deltas — so the latest non-zero
@@ -320,35 +330,47 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 		}
 	}
 	if err := stream.Err(); err != nil {
+		classified := classifyOpenAIError("openai", err)
 		if bounded {
-			// On failure only already-reported native usage is meaningful.
-			return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("provider stream failed")), nil
+			// Sanitize remote payload on bounded streams while keeping typed kind/status.
+			var ce *core.CompletionError
+			if errors.As(classified, &ce) {
+				classified = &core.CompletionError{
+					Kind:       ce.Kind,
+					Provider:   ce.Provider,
+					Code:       ce.Code,
+					StatusCode: ce.StatusCode,
+					Message:    "provider stream failed",
+				}
+			}
 		}
-		return core.NewStreamIter(nil, core.CompleteResponse{}, err), nil
+		return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, classified), nil
 	}
 
 	// Clean SDK EOF (including [DONE]) is not evidence of a completed answer.
 	// Require a native terminal finish before exposing any accumulated output.
-	if bounded {
-		finish := ""
-		if len(acc.Choices) > 0 {
-			finish = acc.Choices[0].FinishReason
-		}
-		switch finish {
-		case "stop", "length", "tool_calls", "content_filter", "function_call":
-		default:
-			return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens).Usage}, errors.New("incomplete provider stream")), nil
-		}
+	finish := ""
+	if len(acc.Choices) > 0 {
+		finish = acc.Choices[0].FinishReason
+	}
+	switch finish {
+	case "stop", "length", "tool_calls", "content_filter", "function_call":
+	default:
+		return core.NewStreamIter(nil, core.CompleteResponse{Usage: buildResponse(acc, cachedTokens, false).Usage}, &core.CompletionError{
+			Kind:     core.KindInterrupted,
+			Provider: "openai",
+			Message:  "incomplete provider stream",
+		}), nil
 	}
 
-	resp := buildResponse(acc, cachedTokens)
-	if bounded && len(acc.Choices) > 0 && acc.Choices[0].Message.Refusal != "" {
+	resp := buildResponse(acc, cachedTokens, hasPromptUsage && hasCompletionUsage)
+	if len(acc.Choices) > 0 && acc.Choices[0].Message.Refusal != "" {
 		resp.StopReason = "refusal"
 	}
 	return core.NewStreamIter(deltas, resp, nil), nil
 }
 
-func buildResponse(acc openai.ChatCompletionAccumulator, cachedTokens int64) core.CompleteResponse {
+func buildResponse(acc openai.ChatCompletionAccumulator, cachedTokens int64, complete bool) core.CompleteResponse {
 	var content []core.ContentBlock
 	var stopReason string
 
@@ -378,6 +400,7 @@ func buildResponse(acc openai.ChatCompletionAccumulator, cachedTokens int64) cor
 			// CacheCreationInputTokens stays zero — OpenAI auto-caches with no
 			// concept of an explicit cache write.
 			CacheReadInputTokens: int(cachedTokens),
+			Complete:             complete,
 		},
 	}
 }
@@ -393,12 +416,19 @@ func normalizeStopReason(reason string) string {
 	}
 }
 
-func translateMessages(systemPrompt string, msgs []core.Message) []openai.ChatCompletionMessageParamUnion {
+func translateMessages(systemPrompt string, msgs []core.Message) ([]openai.ChatCompletionMessageParamUnion, error) {
 	var result []openai.ChatCompletionMessageParamUnion
 	if systemPrompt != "" {
 		result = append(result, openai.SystemMessage(systemPrompt))
 	}
 	for _, msg := range msgs {
+		if msg.Replay != nil && msg.Replay.Provider != "openai" {
+			return nil, &core.CompletionError{
+				Kind:     core.KindInvalidProposal,
+				Provider: "openai",
+				Message:  fmt.Sprintf("mismatched replay provider %q", msg.Replay.Provider),
+			}
+		}
 		switch msg.Role {
 		case core.RoleUser:
 			for _, block := range msg.Content {
@@ -413,7 +443,7 @@ func translateMessages(systemPrompt string, msgs []core.Message) []openai.ChatCo
 			result = append(result, translateAssistantMessage(msg))
 		}
 	}
-	return result
+	return result, nil
 }
 
 func translateAssistantMessage(msg core.Message) openai.ChatCompletionMessageParamUnion {
@@ -460,7 +490,7 @@ func translateTools(tools []core.ToolDef) []openai.ChatCompletionToolParam {
 
 // Overflow never returns text or executable arguments, even from earlier chunks.
 func boundedResponse(acc openai.ChatCompletionAccumulator, cachedTokens int64) core.CompleteResponse {
-	resp := buildResponse(acc, cachedTokens)
+	resp := buildResponse(acc, cachedTokens, false)
 	var calls []core.ContentBlock
 	for _, block := range resp.Content {
 		if call, ok := block.(*core.ToolCallBlock); ok {

@@ -124,14 +124,24 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 	// ceiling.
 	accumulator := responseAccumulator{remaining: byteLimit, maxBlocks: byteLimit}
 	var sawStart, sawDelta, sawStop bool
+	var hasInputUsage, hasFinalOutputUsage bool
 
 	for stream.Next() {
 		evt := stream.Current()
 		switch evt.Type {
 		case "message_start":
 			sawStart = true
+			if evt.Message.Usage.JSON.InputTokens.Valid() {
+				hasInputUsage = true
+			}
 		case "message_delta":
 			sawDelta = true
+			if evt.Usage.JSON.InputTokens.Valid() {
+				hasInputUsage = true
+			}
+			if evt.Usage.JSON.OutputTokens.Valid() {
+				hasFinalOutputUsage = true
+			}
 		case "message_stop":
 			sawStop = true
 		}
@@ -166,7 +176,7 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 			Message:  "incomplete provider stream",
 		}), nil
 	}
-	resp := translateResponse(accumulated, sawStart && sawDelta && sawStop)
+	resp := translateResponse(accumulated, sawStart && sawDelta && sawStop && hasInputUsage && hasFinalOutputUsage)
 	return core.NewStreamIter(deltas, resp, nil), nil
 }
 
@@ -210,7 +220,7 @@ func classifyAnthropicError(err error, sanitize bool) error {
 	var apiErr *sdk.Error
 	if errors.As(err, &apiErr) {
 		kind := core.KindRejected
-		if apiErr.StatusCode == 429 || apiErr.StatusCode == 529 || apiErr.StatusCode >= 500 {
+		if apiErr.StatusCode == 408 || apiErr.StatusCode == 429 || apiErr.StatusCode == 529 || apiErr.StatusCode >= 500 {
 			kind = core.KindTransient
 		}
 		ce := &core.CompletionError{

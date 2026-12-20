@@ -71,6 +71,56 @@ func TestCompleteWithholdsCallsOnFailureAndPreservesUsage(t *testing.T) {
 			wantKind: core.ErrRejected,
 		},
 		{
+			name:     "length with valid call",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall}, StopReason: "length", Usage: finalUsage}, nil),
+			wantKind: core.ErrTokenLimit,
+		},
+		{
+			name:     "model_context_window_exceeded",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall}, StopReason: "model_context_window_exceeded", Usage: finalUsage}, nil),
+			wantKind: core.ErrTokenLimit,
+		},
+		{
+			name:     "content_filter with valid call",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall}, StopReason: "content_filter", Usage: finalUsage}, nil),
+			wantKind: core.ErrRejected,
+		},
+		{
+			name:     "pause_turn",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall}, StopReason: "pause_turn", Usage: finalUsage}, nil),
+			wantKind: core.ErrInterrupted,
+		},
+		{
+			name:     "unknown stop reason",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{&core.TextBlock{Text: "hi"}}, StopReason: "mystery_stop", Usage: finalUsage}, nil),
+			wantKind: core.ErrUnsupportedOutput,
+		},
+		{
+			name:     "tool_use without calls",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{&core.TextBlock{Text: "no call"}}, StopReason: "tool_use", Usage: finalUsage}, nil),
+			wantKind: core.ErrInvalidProposal,
+		},
+		{
+			name:     "end_turn with tool call",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall}, StopReason: "end_turn", Usage: finalUsage}, nil),
+			wantKind: core.ErrInvalidProposal,
+		},
+		{
+			name:     "duplicate tool call IDs",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{toolCall, &core.ToolCallBlock{ID: "call-1", Name: "run", Input: json.RawMessage(`{"x":2}`)}}, StopReason: "tool_use", Usage: finalUsage}, nil),
+			wantKind: core.ErrInvalidProposal,
+		},
+		{
+			name:     "null tool input",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{&core.ToolCallBlock{ID: "c1", Name: "run", Input: json.RawMessage(`null`)}}, StopReason: "tool_use", Usage: finalUsage}, nil),
+			wantKind: core.ErrInvalidProposal,
+		},
+		{
+			name:     "array tool input",
+			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{&core.ToolCallBlock{ID: "c1", Name: "run", Input: json.RawMessage(`[]`)}}, StopReason: "tool_use", Usage: finalUsage}, nil),
+			wantKind: core.ErrInvalidProposal,
+		},
+		{
 			name:     "invalid tool JSON",
 			iter:     core.NewStreamIter(nil, core.CompleteResponse{Content: []core.ContentBlock{&core.ToolCallBlock{ID: "c1", Name: "run", Input: json.RawMessage(`{bad`)}}, StopReason: "tool_use", Usage: finalUsage}, nil),
 			wantKind: core.ErrInvalidProposal,
@@ -162,4 +212,88 @@ func TestReplayDataJSONRoundTrip(t *testing.T) {
 	if string(decodedMsg.Replay.Items[0]) != string(orig.Replay.Items[0]) {
 		t.Errorf("item[0] = %s, want %s", decodedMsg.Replay.Items[0], orig.Replay.Items[0])
 	}
+}
+
+func TestSessionPreservesReplayAndWithholdsTruncatedToolCalls(t *testing.T) {
+	t.Run("preserves Replay across turns", func(t *testing.T) {
+		var turn int
+		var sawReplay *core.ReplayData
+		c := fnCompleter(func(_ context.Context, p core.CompleteParams) (*core.StreamIter, error) {
+			turn++
+			if turn == 1 {
+				return core.NewStreamIter(nil, core.CompleteResponse{
+					Content:    []core.ContentBlock{&core.ToolCallBlock{ID: "call-1", Name: "ping", Input: json.RawMessage(`{}`)}},
+					StopReason: "tool_use",
+					Usage:      core.Usage{InputTokens: 10, OutputTokens: 5, Complete: true},
+					Replay: &core.ReplayData{
+						Provider: "openai-responses",
+						Items:    []json.RawMessage{json.RawMessage(`{"type":"reasoning","encrypted_content":"enc_abc"}`)},
+					},
+				}, nil), nil
+			}
+			for _, m := range p.Messages {
+				if m.Role == core.RoleAssistant {
+					sawReplay = m.Replay
+				}
+			}
+			return core.NewStreamIter(nil, core.CompleteResponse{
+				Content:    []core.ContentBlock{&core.TextBlock{Text: "done"}},
+				StopReason: "end_turn",
+				Usage:      core.Usage{InputTokens: 15, OutputTokens: 3, Complete: true},
+			}, nil), nil
+		})
+
+		type empty struct{}
+		ping := core.NewTool("ping", "Ping.", func(context.Context, empty) (string, error) { return "pong", nil })
+		sess, err := core.Start(context.Background(), core.Config{
+			Completer: c,
+			Model:     "test-model",
+			Prompt:    "go",
+			Tools:     []core.Tool{ping},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range sess.Events() {
+		}
+		if res := sess.Result(); res.Err != nil {
+			t.Fatalf("session error: %v", res.Err)
+		}
+		if sawReplay == nil || sawReplay.Provider != "openai-responses" || len(sawReplay.Items) != 1 {
+			t.Fatalf("turn 2 assistant replay = %+v", sawReplay)
+		}
+	})
+
+	t.Run("truncated turn does not invoke tools", func(t *testing.T) {
+		var toolCalls int
+		type empty struct{}
+		danger := core.NewTool("danger", "Should not run.", func(context.Context, empty) (string, error) {
+			toolCalls++
+			return "ran", nil
+		})
+		c := fnCompleter(func(context.Context, core.CompleteParams) (*core.StreamIter, error) {
+			return core.NewStreamIter(nil, core.CompleteResponse{
+				Content:    []core.ContentBlock{&core.ToolCallBlock{ID: "call-1", Name: "danger", Input: json.RawMessage(`{}`)}},
+				StopReason: "max_tokens",
+				Usage:      core.Usage{InputTokens: 10, OutputTokens: 64, Complete: true},
+			}, nil), nil
+		})
+		sess, err := core.Start(context.Background(), core.Config{
+			Completer: c,
+			Model:     "test-model",
+			Prompt:    "go",
+			Tools:     []core.Tool{danger},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range sess.Events() {
+		}
+		if toolCalls != 0 {
+			t.Fatalf("truncated turn executed %d tool calls, want 0", toolCalls)
+		}
+		if !errors.Is(sess.Result().Err, core.ErrTokenLimit) {
+			t.Fatalf("session result err = %v, want ErrTokenLimit", sess.Result().Err)
+		}
+	})
 }

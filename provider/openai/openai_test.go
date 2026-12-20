@@ -3,6 +3,7 @@ package openai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -761,12 +762,8 @@ func TestSingleAttemptStreamingRefusal(t *testing.T) {
 			if it.Err() != nil {
 				t.Fatal(it.Err())
 			}
-			want := "end_turn"
-			if single {
-				want = "refusal"
-			}
-			if it.Response().StopReason != want {
-				t.Fatalf("stop=%q want %q", it.Response().StopReason, want)
+			if it.Response().StopReason != "refusal" {
+				t.Fatalf("stop=%q want %q", it.Response().StopReason, "refusal")
 			}
 			if it.Response().Usage.InputTokens != 10 {
 				t.Fatal("usage lost")
@@ -939,7 +936,7 @@ func TestSingleAttemptTerminalFinish(t *testing.T) {
 	}
 }
 
-func TestStreamMissingFinishUnchanged(t *testing.T) {
+func TestStreamMissingFinishRejected(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = io.WriteString(w, roleChunk()+textChunk("partial answ"))
@@ -951,16 +948,12 @@ func TestStreamMissingFinishUnchanged(t *testing.T) {
 	}
 	for it.Next() {
 	}
-	if it.Err() != nil {
-		t.Fatal(it.Err())
+	if !errors.Is(it.Err(), core.ErrInterrupted) {
+		t.Fatalf("err=%v, want ErrInterrupted", it.Err())
 	}
 	resp := it.Response()
-	if resp.StopReason != "" || len(resp.Content) != 1 {
-		t.Fatalf("response=%+v", resp)
-	}
-	text, ok := resp.Content[0].(*core.TextBlock)
-	if !ok || text.Text != "partial answ" {
-		t.Fatalf("content=%+v", resp.Content)
+	if resp.StopReason != "" || len(resp.Content) != 0 {
+		t.Fatalf("incomplete stream exposed content: %+v", resp)
 	}
 }
 
@@ -980,7 +973,7 @@ func TestSingleAttemptUsageOnError(t *testing.T) {
 		{"tool_index_error", known + toolCallStartChunk(2, "id", "run"), true, core.Usage{InputTokens: 7, OutputTokens: 1, CacheReadInputTokens: 3}},
 		{"no_usage_error", sseData(`{private remote body`), true, core.Usage{}},
 		{"no_usage_incomplete", roleChunk() + textChunk("private partial answer"), true, core.Usage{}},
-		{"ordinary_error", known + sseData(`{private remote body`), false, core.Usage{}}} {
+		{"ordinary_error", known + sseData(`{private remote body`), false, core.Usage{InputTokens: 7, OutputTokens: 1, CacheReadInputTokens: 3}}} {
 		t.Run(tc.name, func(t *testing.T) {
 			var requests atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

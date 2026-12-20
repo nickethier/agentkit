@@ -183,6 +183,13 @@ func buildResponsesInput(msgs []core.Message) (responses.ResponseInputParam, err
 	input := make(responses.ResponseInputParam, 0)
 	for _, msg := range msgs {
 		if msg.Replay != nil {
+			if msg.Role != core.RoleAssistant {
+				return nil, &core.CompletionError{
+					Kind:     core.KindInvalidProposal,
+					Provider: ResponsesReplayProvider,
+					Message:  fmt.Sprintf("replay data only allowed on assistant messages, got %q", msg.Role),
+				}
+			}
 			if msg.Replay.Provider != ResponsesReplayProvider {
 				return nil, &core.CompletionError{
 					Kind:     core.KindInvalidProposal,
@@ -190,18 +197,17 @@ func buildResponsesInput(msgs []core.Message) (responses.ResponseInputParam, err
 					Message:  fmt.Sprintf("mismatched replay provider %q", msg.Replay.Provider),
 				}
 			}
+			if len(msg.Replay.Items) == 0 {
+				return nil, &core.CompletionError{
+					Kind:     core.KindInvalidProposal,
+					Provider: ResponsesReplayProvider,
+					Message:  "replay data has no items",
+				}
+			}
+			if err := verifyReplayMatchesContent(msg.Replay.Items, msg.Content); err != nil {
+				return nil, err
+			}
 			for _, raw := range msg.Replay.Items {
-				var probe struct {
-					Type string `json:"type"`
-				}
-				if err := json.Unmarshal(raw, &probe); err != nil || probe.Type == "" {
-					return nil, &core.CompletionError{
-						Kind:     core.KindInvalidProposal,
-						Provider: ResponsesReplayProvider,
-						Message:  "invalid replay item",
-						Err:      err,
-					}
-				}
 				input = append(input, param.Override[responses.ResponseInputItemUnionParam](json.RawMessage(raw)))
 			}
 			continue
@@ -228,11 +234,98 @@ func buildResponsesInput(msgs []core.Message) (responses.ResponseInputParam, err
 	return input, nil
 }
 
+// verifyReplayMatchesContent ensures the ordered text and function_call items
+// in replay agree with msg.Content so editing/redacting a restored message
+// cannot silently resend the original content.
+func verifyReplayMatchesContent(items []json.RawMessage, content []core.ContentBlock) error {
+	var replayed []core.ContentBlock
+	for _, raw := range items {
+		var item struct {
+			Type      string `json:"type"`
+			CallID    string `json:"call_id"`
+			Name      string `json:"name"`
+			Arguments string `json:"arguments"`
+			Content   []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		}
+		if err := json.Unmarshal(raw, &item); err != nil || item.Type == "" {
+			return &core.CompletionError{
+				Kind:     core.KindInvalidProposal,
+				Provider: ResponsesReplayProvider,
+				Message:  "invalid replay item",
+				Err:      err,
+			}
+		}
+		switch item.Type {
+		case "message":
+			for _, part := range item.Content {
+				if part.Type == "output_text" {
+					replayed = append(replayed, &core.TextBlock{Text: part.Text})
+				}
+			}
+		case "function_call":
+			replayed = append(replayed, &core.ToolCallBlock{
+				ID:    item.CallID,
+				Name:  item.Name,
+				Input: json.RawMessage(item.Arguments),
+			})
+		case "reasoning":
+			// Opaque reasoning items have no counterpart in normalized Content.
+		default:
+			return &core.CompletionError{
+				Kind:     core.KindInvalidProposal,
+				Provider: ResponsesReplayProvider,
+				Message:  fmt.Sprintf("unsupported replay item type %q", item.Type),
+			}
+		}
+	}
+
+	if len(replayed) != len(content) {
+		return &core.CompletionError{
+			Kind:     core.KindInvalidProposal,
+			Provider: ResponsesReplayProvider,
+			Message:  "replay items do not match message content",
+		}
+	}
+	for i := range content {
+		switch want := content[i].(type) {
+		case *core.TextBlock:
+			got, ok := replayed[i].(*core.TextBlock)
+			if !ok || got.Text != want.Text {
+				return &core.CompletionError{
+					Kind:     core.KindInvalidProposal,
+					Provider: ResponsesReplayProvider,
+					Message:  "replay text does not match message content",
+				}
+			}
+		case *core.ToolCallBlock:
+			got, ok := replayed[i].(*core.ToolCallBlock)
+			if !ok || got.ID != want.ID || got.Name != want.Name || string(got.Input) != string(want.Input) {
+				return &core.CompletionError{
+					Kind:     core.KindInvalidProposal,
+					Provider: ResponsesReplayProvider,
+					Message:  "replay tool call does not match message content",
+				}
+			}
+		default:
+			return &core.CompletionError{
+				Kind:     core.KindInvalidProposal,
+				Provider: ResponsesReplayProvider,
+				Message:  "replay contains unsupported message content block",
+			}
+		}
+	}
+	return nil
+}
+
 func validateAndBuildResponse(final responses.Response, usage core.Usage, bounded bool, maxBytes int) (core.CompleteResponse, error) {
 	var content []core.ContentBlock
 	var replayItems []json.RawMessage
 	stop := "end_turn"
 	finalBytes := 0
+	replayBytes := 0
 
 	for _, item := range final.Output {
 		if item.Status != "" && item.Status != "completed" {
@@ -243,8 +336,12 @@ func validateAndBuildResponse(final responses.Response, usage core.Usage, bounde
 				Message:  fmt.Sprintf("output item %q ended with status %q", item.Type, item.Status),
 			}
 		}
-		if raw := item.RawJSON(); raw != "" && json.Valid([]byte(raw)) {
-			replayItems = append(replayItems, json.RawMessage(raw))
+		raw := item.RawJSON()
+		if bounded {
+			replayBytes += len(raw)
+			if replayBytes > maxBytes {
+				return core.CompleteResponse{}, responseSizeExceededError()
+			}
 		}
 		switch item.Type {
 		case "message":
@@ -275,7 +372,8 @@ func validateAndBuildResponse(final responses.Response, usage core.Usage, bounde
 				}
 			}
 		case "function_call":
-			if item.CallID == "" || item.Name == "" || !json.Valid([]byte(item.Arguments)) {
+			trimmedArgs := strings.TrimSpace(item.Arguments)
+			if item.CallID == "" || item.Name == "" || len(trimmedArgs) < 2 || trimmedArgs[0] != '{' || trimmedArgs[len(trimmedArgs)-1] != '}' || !json.Valid([]byte(trimmedArgs)) {
 				return core.CompleteResponse{}, &core.CompletionError{
 					Kind:     core.KindInvalidProposal,
 					Provider: ResponsesReplayProvider,
@@ -303,6 +401,9 @@ func validateAndBuildResponse(final responses.Response, usage core.Usage, bounde
 				Code:     item.Type,
 				Message:  fmt.Sprintf("unsupported output item type %q", item.Type),
 			}
+		}
+		if raw != "" && json.Valid([]byte(raw)) {
+			replayItems = append(replayItems, json.RawMessage(raw))
 		}
 	}
 
@@ -413,7 +514,7 @@ func classifyOpenAIError(provider string, err error) error {
 	if errors.As(err, &apiErr) {
 		kind := core.KindRejected
 		switch {
-		case apiErr.StatusCode == 429 || apiErr.StatusCode >= 500:
+		case apiErr.StatusCode == 408 || apiErr.StatusCode == 429 || apiErr.StatusCode >= 500:
 			kind = core.KindTransient
 		case apiErr.Code == "context_length_exceeded":
 			kind = core.KindTokenLimit
