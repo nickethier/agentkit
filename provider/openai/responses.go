@@ -1,6 +1,7 @@
 package openai
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -302,7 +303,7 @@ func verifyReplayMatchesContent(items []json.RawMessage, content []core.ContentB
 			}
 		case *core.ToolCallBlock:
 			got, ok := replayed[i].(*core.ToolCallBlock)
-			if !ok || got.ID != want.ID || got.Name != want.Name || string(got.Input) != string(want.Input) {
+			if !ok || got.ID != want.ID || got.Name != want.Name || !sameReplayArguments(got.Input, want.Input) {
 				return &core.CompletionError{
 					Kind:     core.KindInvalidProposal,
 					Provider: ResponsesReplayProvider,
@@ -318,6 +319,18 @@ func verifyReplayMatchesContent(items []json.RawMessage, content []core.ContentB
 		}
 	}
 	return nil
+}
+
+// Message persistence compacts RawMessage and escapes HTML, but replay stores
+// arguments inside a string. Apply the same encoding to both without decoding
+// numbers into float64 or losing duplicate keys.
+func sameReplayArguments(a, b json.RawMessage) bool {
+	left, err := json.Marshal(a)
+	if err != nil {
+		return false
+	}
+	right, err := json.Marshal(b)
+	return err == nil && bytes.Equal(left, right)
 }
 
 func validateAndBuildResponse(final responses.Response, usage core.Usage, bounded bool, maxBytes int) (core.CompleteResponse, error) {

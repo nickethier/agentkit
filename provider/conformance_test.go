@@ -423,7 +423,7 @@ func TestOpenAIResponsesSpecificContract(t *testing.T) {
 			raw, _ := io.ReadAll(r.Body)
 			w.Header().Set("Content-Type", "text/event-stream")
 			if turn == 1 {
-				_, _ = io.WriteString(w, responsesSSE("response.completed", `{"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_42","summary":[{"type":"summary_text","text":"thinking"}],"encrypted_content":"enc_secret_xyz"},{"type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"checking"}]},{"type":"function_call","status":"completed","call_id":"call_99","name":"lookup","arguments":"{\"id\":7}"}],"usage":{"input_tokens":15,"output_tokens":9,"input_tokens_details":{"cached_tokens":0}}}}`))
+				_, _ = io.WriteString(w, responsesSSE("response.completed", `{"type":"response.completed","response":{"status":"completed","output":[{"type":"reasoning","id":"rs_42","summary":[{"type":"summary_text","text":"thinking"}],"encrypted_content":"enc_secret_xyz"},{"type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"checking"}]},{"type":"function_call","status":"completed","call_id":"call_99","name":"lookup","arguments":"{ \"id\": 7, \"tag\": \"<a&b>\" }"}],"usage":{"input_tokens":15,"output_tokens":9,"input_tokens_details":{"cached_tokens":0}}}}`))
 				return
 			}
 			_ = json.Unmarshal(raw, &turn2Body)
@@ -475,6 +475,9 @@ func TestOpenAIResponsesSpecificContract(t *testing.T) {
 		if fc["type"] != "function_call" || fc["call_id"] != "call_99" {
 			t.Errorf("function_call item = %v", fc)
 		}
+		if fc["arguments"] != `{ "id": 7, "tag": "<a&b>" }` {
+			t.Errorf("replay changed original arguments: %v", fc["arguments"])
+		}
 		fco := items[4].(map[string]any)
 		if fco["type"] != "function_call_output" || fco["call_id"] != "call_99" || !strings.EqualFold(fco["output"].(string), "ok") {
 			t.Errorf("function_call_output item = %v", fco)
@@ -523,6 +526,18 @@ func TestOpenAIResponsesSpecificContract(t *testing.T) {
 				},
 			},
 			{
+				name: "edited integer beyond float64 precision",
+				msg: core.Message{
+					Role: core.RoleAssistant,
+					Content: []core.ContentBlock{
+						&core.ToolCallBlock{ID: "c", Name: "lookup", Input: json.RawMessage(`{"id":9007199254740993}`)},
+					},
+					Replay: &core.ReplayData{Provider: openai.ResponsesReplayProvider, Items: []json.RawMessage{
+						json.RawMessage(`{"type":"function_call","call_id":"c","name":"lookup","arguments":"{\"id\":9007199254740992}"}`),
+					}},
+				},
+			},
+			{
 				name: "empty replay items",
 				msg: core.Message{
 					Role:    core.RoleAssistant,
@@ -563,14 +578,21 @@ func TestAnthropicUsageFieldCompleteness(t *testing.T) {
 		}
 		t.Run(mode, func(t *testing.T) {
 			for _, tc := range []struct {
-				name         string
-				startUsage   string
-				deltaUsage   string
-				wantComplete bool
+				name       string
+				startUsage string
+				deltaUsage string
+				want       core.Usage
 			}{
-				{"missing input", `{"output_tokens":0}`, `{"output_tokens":5}`, false},
-				{"missing final output", `{"input_tokens":10,"output_tokens":0}`, `{}`, false},
-				{"explicit zeros", `{"input_tokens":0,"output_tokens":0}`, `{"output_tokens":0}`, true},
+				{"missing input", `{"output_tokens":0}`, `{"output_tokens":5}`, core.Usage{OutputTokens: 5}},
+				{"missing final output", `{"input_tokens":10,"output_tokens":0}`, `{}`, core.Usage{InputTokens: 10}},
+				{"explicit zeros", `{"input_tokens":0,"output_tokens":0}`, `{"output_tokens":0}`, core.Usage{Complete: true}},
+				{"input only in delta", `{"output_tokens":0}`, `{"input_tokens":100,"output_tokens":25}`, core.Usage{InputTokens: 100, OutputTokens: 25, Complete: true}},
+				{
+					"delta updates input and cache totals",
+					`{"input_tokens":1,"cache_read_input_tokens":2,"cache_creation_input_tokens":3}`,
+					`{"input_tokens":10,"cache_read_input_tokens":0,"cache_creation_input_tokens":5,"output_tokens":4}`,
+					core.Usage{InputTokens: 15, CacheCreationInputTokens: 5, OutputTokens: 4, Complete: true},
+				},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					body := anthropicSSE("message_start", fmt.Sprintf(`{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[],"model":"claude-sonnet-4-6","stop_reason":null,"usage":%s}}`, tc.startUsage)) +
@@ -598,8 +620,8 @@ func TestAnthropicUsageFieldCompleteness(t *testing.T) {
 					if err != nil {
 						t.Fatalf("Complete: %v", err)
 					}
-					if resp.Usage.Complete != tc.wantComplete {
-						t.Fatalf("Usage.Complete = %v, want %v (usage=%+v)", resp.Usage.Complete, tc.wantComplete, resp.Usage)
+					if resp.Usage != tc.want {
+						t.Fatalf("Usage = %+v, want %+v", resp.Usage, tc.want)
 					}
 				})
 			}

@@ -161,6 +161,19 @@ func (c *Completer) stream(ctx context.Context, params core.CompleteParams, boun
 				Err:      err,
 			}), nil
 		}
+		// SDK Accumulate copies only output usage from message_delta. Preserve
+		// any explicitly reported native input/cache totals.
+		if evt.Type == "message_delta" {
+			if evt.Usage.JSON.InputTokens.Valid() {
+				accumulated.Usage.InputTokens = evt.Usage.InputTokens
+			}
+			if evt.Usage.JSON.CacheReadInputTokens.Valid() {
+				accumulated.Usage.CacheReadInputTokens = evt.Usage.CacheReadInputTokens
+			}
+			if evt.Usage.JSON.CacheCreationInputTokens.Valid() {
+				accumulated.Usage.CacheCreationInputTokens = evt.Usage.CacheCreationInputTokens
+			}
+		}
 		if d := extractDelta(evt); d != nil {
 			deltas = append(deltas, d)
 		}
@@ -446,19 +459,6 @@ func (a *responseAccumulator) add(msg *sdk.Message, evt sdk.MessageStreamEventUn
 	}
 	if err := msg.Accumulate(evt); err != nil {
 		return invalid()
-	}
-	// SDK Accumulate copies only output usage from message_delta. Preserve
-	// any explicitly reported native input/cache totals in this opt-in path.
-	if evt.Type == "message_delta" {
-		if evt.Usage.JSON.InputTokens.Valid() {
-			msg.Usage.InputTokens = evt.Usage.InputTokens
-		}
-		if evt.Usage.JSON.CacheReadInputTokens.Valid() {
-			msg.Usage.CacheReadInputTokens = evt.Usage.CacheReadInputTokens
-		}
-		if evt.Usage.JSON.CacheCreationInputTokens.Valid() {
-			msg.Usage.CacheCreationInputTokens = evt.Usage.CacheCreationInputTokens
-		}
 	}
 	return false, nil
 }
